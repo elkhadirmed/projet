@@ -1,367 +1,618 @@
-import { useState, useEffect } from 'react'
+import { useMemo, useState, useEffect } from 'react'
+import {
+  ResponsiveContainer, BarChart, Bar,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell,
+  PieChart, Pie,
+} from 'recharts'
 import './App.css'
 
-function App() {
-  const [activeTab, setActiveTab] = useState('eleves')
-  const [darkMode, setDarkMode] = useState(false)
-  const [selectedBrigade, setSelectedBrigade] = useState(null)
-  const [selectedEodrCategory, setSelectedEodrCategory] = useState(null)
-  const [selectedAnnee2Track, setSelectedAnnee2Track] = useState(null)
-  const [newStageName, setNewStageName] = useState('')
-  const [showAddStage, setShowAddStage] = useState(false)
-  const [data, setData] = useState({
-    users: [],
-    brigades: [],
-    eleves: [],
-    matieres: [],
-    professeurs: [],
-    examens: [],
-    notes: [],
-    stages: []
-  })
-  const [loading, setLoading] = useState(false)
+/* ── Constants ─────────────────────────────────────────────────────────── */
+const CATEGORIES = [
+  { key: 'OFFICIER',         label: 'Officier',         color: '#4f86c6' },
+  { key: 'OFFICIER_DU_RANG', label: 'Officier du Rang', color: '#3aafa9' },
+  { key: 'EODR',             label: 'EODR',             color: '#9b6dde' },
+]
 
-  const API_BASE = 'http://127.0.0.1:8000/api'
+const LEGACY   = { CAT1: 'OFFICIER', CAT2: 'OFFICIER_DU_RANG', BE: 'EODR' }
+const normalize = cat => LEGACY[cat] || cat
 
-  useEffect(() => {
-    fetchData()
-  }, [])
+const PALETTE = [
+  '#4f86c6','#3aafa9','#9b6dde','#e8836a','#5cb85c','#f0ad4e',
+  '#d9534f','#5bc0de','#aa66cc','#88c0d0','#a3be8c','#ebcb8b',
+]
 
-  const fetchData = async () => {
-    setLoading(true)
-    try {
-      const responses = await Promise.all([
-        fetch(`${API_BASE}/users/`).then(r => r.json()).catch(() => []),
-        fetch(`${API_BASE}/brigades/`).then(r => r.json()).catch(() => []),
-        fetch(`${API_BASE}/eleves/`).then(r => r.json()).catch(() => []),
-        fetch(`${API_BASE}/matieres/`).then(r => r.json()).catch(() => []),
-        fetch(`${API_BASE}/professeurs/`).then(r => r.json()).catch(() => []),
-        fetch(`${API_BASE}/examens/`).then(r => r.json()).catch(() => []),
-        fetch(`${API_BASE}/notes/`).then(r => r.json()).catch(() => []),
-        fetch(`${API_BASE}/stages/`).then(r => r.json()).catch(() => []),
-      ])
+/* ── Chart tooltips ────────────────────────────────────────────────────── */
+const BarTip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="chart-tooltip">
+      <p className="chart-tooltip-label">{label}</p>
+      {payload.map(p => (
+        <p key={p.dataKey} className="chart-tooltip-row">
+          <span className="chart-tooltip-dot" style={{ background: p.fill }} />
+          {p.value} étudiant{p.value !== 1 ? 's' : ''}
+        </p>
+      ))}
+    </div>
+  )
+}
 
-      setData({
-        users: Array.isArray(responses[0]) ? responses[0] : responses[0].results || [],
-        brigades: Array.isArray(responses[1]) ? responses[1] : responses[1].results || [],
-        eleves: Array.isArray(responses[2]) ? responses[2] : responses[2].results || [],
-        matieres: Array.isArray(responses[3]) ? responses[3] : responses[3].results || [],
-        professeurs: Array.isArray(responses[4]) ? responses[4] : responses[4].results || [],
-        examens: Array.isArray(responses[5]) ? responses[5] : responses[5].results || [],
-        notes: Array.isArray(responses[6]) ? responses[6] : responses[6].results || [],
-        stages: Array.isArray(responses[7]) ? responses[7] : responses[7].results || [],
-      })
-    } catch (error) {
-      console.error('Error fetching data:', error)
-    } finally {
-      setLoading(false)
+const PieTip = ({ active, payload }) => {
+  if (!active || !payload?.length) return null
+  const { name, value, payload: inner } = payload[0]
+  return (
+    <div className="chart-tooltip">
+      <p className="chart-tooltip-row">
+        <span className="chart-tooltip-dot" style={{ background: inner.fill }} />
+        {name}: <strong style={{ marginLeft: 4 }}>{value}</strong>
+      </p>
+    </div>
+  )
+}
+
+const DurTip = ({ active, payload }) => {
+  if (!active || !payload?.length) return null
+  const { name, value, payload: inner } = payload[0]
+  return (
+    <div className="chart-tooltip">
+      <p className="chart-tooltip-label">{name}</p>
+      <p className="chart-tooltip-row">
+        <span className="chart-tooltip-dot" style={{ background: inner.fill }} />
+        {value} semaine{value !== 1 ? 's' : ''}
+      </p>
+      <p className="chart-tooltip-row" style={{ fontSize: '0.75rem', opacity: 0.7 }}>{inner.category}</p>
+    </div>
+  )
+}
+
+const PieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
+  if (percent < 0.06) return null
+  const R = Math.PI / 180
+  const r = innerRadius + (outerRadius - innerRadius) * 0.5
+  return (
+    <text x={cx + r * Math.cos(-midAngle * R)} y={cy + r * Math.sin(-midAngle * R)}
+      fill="#fff" textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={700}>
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  )
+}
+
+/* ── InsertionPanel (top-level — owns its own state so typing never triggers App re-render) ── */
+function InsertionPanel({ stageCatalog, stageStats, categoryTotals, saveCatalog, saveStats, updateCount, updateDuration, removeStage }) {
+  const [insCat,      setInsCat]      = useState('OFFICIER')
+  const [insName,     setInsName]     = useState('')
+  const [insCount,    setInsCount]    = useState('')
+  const [insDuration, setInsDuration] = useState('')
+  const [insError,    setInsError]    = useState('')
+
+  const insList  = stageCatalog[insCat] || []
+  const insTotal = categoryTotals[insCat] || 0
+
+  const handleInsAdd = () => {
+    const name     = insName.trim()
+    const count    = parseInt(insCount, 10)
+    const duration = parseInt(insDuration, 10)
+    if (!name) { setInsError('Le nom du stage est requis.'); return }
+    if (insList.some(s => s.toLowerCase() === name.toLowerCase())) {
+      setInsError('Ce stage existe déjà dans cette catégorie.'); return
     }
+    const validCount    = (!insCount    || isNaN(count)    || count    < 0) ? 0 : count
+    const validDuration = (!insDuration || isNaN(duration) || duration < 0) ? 0 : duration
+    saveCatalog({ ...stageCatalog, [insCat]: [...insList, name] })
+    saveStats([...stageStats, { id: Date.now(), stage: name, category: insCat, count: validCount, duration: validDuration }])
+    setInsName('')
+    setInsCount('')
+    setInsDuration('')
+    setInsError('')
   }
-
-  const handleSettings = () => {
-    alert('Settings would open here')
-  }
-
-  const handleLogout = () => {
-    alert('Logged out')
-  }
-
-  const handleAddStage = async (brigadeType) => {
-    if (!newStageName.trim()) {
-      alert('Please enter a stage name')
-      return
-    }
-
-    const prefix = brigadeType === 'officier' ? 'OFFICIER' : 'ODR'
-    const brigadeLabel = brigadeType === 'officier' ? 'Officier' : 'Officier du Rang'
-
-    try {
-      const response = await fetch(`${API_BASE}/stages/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          nom_stage: `${prefix} - ${newStageName.trim()}`,
-          description: `Stage for ${brigadeLabel}`,
-          start_date: new Date().toISOString().split('T')[0],
-          end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        })
-      })
-
-      if (response.ok) {
-        setNewStageName('')
-        setShowAddStage(false)
-        fetchData()
-      } else {
-        alert('Could not add stage')
-      }
-    } catch (error) {
-      console.error('Error adding stage:', error)
-    }
-  }
-
-  const eodrCategories = [
-    { key: 'annee1', label: '1er année', filter: s => s.annee === 1 || s.category === 'CAT1' },
-    { key: 'annee2', label: '2ème année', filter: s => s.annee === 2 || s.category === 'CAT2' },
-    { key: 'ista', label: 'ISTA', filter: s => s.nom_stage?.includes('ISTA') || s.category === 'BE' },
-  ]
-
-  const annee2Tracks = ['Informatique', 'Technique', 'Exploitation']
 
   return (
-    <div className={`app ${darkMode ? 'dark' : ''}`}>
-      <nav className="navbar">
-        <div className="nav-container">
-          <h1 className="logo">Projet</h1>
-          <div className="nav-buttons">
-            <button 
-              className="nav-btn theme-btn" 
-              onClick={() => setDarkMode(!darkMode)}
-              title="Toggle Dark Mode"
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </button>
-            <button 
-              className="nav-btn settings-btn" 
-              onClick={handleSettings}
-              title="Settings"
-            >
-              ⚙️
-            </button>
-            <button 
-              className="nav-btn logout-btn" 
-              onClick={handleLogout}
-              title="Logout"
-            >
-              🚪
-            </button>
-          </div>
+    <div>
+      <div className="section-header">
+        <div>
+          <div className="section-title">Insertion des Données</div>
+          <div className="section-sub">Saisir les noms et effectifs des stages par catégorie</div>
         </div>
-      </nav>
+      </div>
 
-      <div className="container">
-        <aside className="sidebar">
-          <div className="sidebar-menu">
-            <button 
-              className={`sidebar-item ${activeTab === 'eleves' ? 'active' : ''}`} 
-              onClick={() => { setActiveTab('eleves'); setSelectedBrigade(null); }}
-            >
-              Stagiaire
-            </button>
-            <button 
-              className={`sidebar-item ${activeTab === 'notes' ? 'active' : ''}`} 
-              onClick={() => { setActiveTab('notes'); setSelectedBrigade(null); }}
-            >
-              Notes
-            </button>
-          </div>
-        </aside>
+      <div className="cat-tabs">
+        {CATEGORIES.map(c => (
+          <button key={c.key}
+            className={`cat-tab ${insCat === c.key ? 'active' : ''}`}
+            style={{ '--tab-color': c.color }}
+            onClick={() => { setInsCat(c.key); setInsError('') }}>
+            <span className="cat-tab-dot" style={{ background: c.color }} />
+            {c.label}
+            <span className="cat-tab-count">{stageCatalog[c.key]?.length || 0}</span>
+          </button>
+        ))}
+      </div>
 
-        <main className="main-content">
-          {loading && <div className="loader">Loading...</div>}
+      <div className="ins-panel">
+        <div className="ins-panel-header">
+          <span>{CATEGORIES.find(c => c.key === insCat)?.label}</span>
+          <span className="ins-panel-meta">{insList.length} stage{insList.length !== 1 ? 's' : ''} · {insTotal} étudiant{insTotal !== 1 ? 's' : ''}</span>
+        </div>
 
-          {activeTab === 'eleves' && (
-            <section className="table-section">
-              <h2>Stagiaire</h2>
-              {selectedBrigade && (
-                <button className="back-action-btn" onClick={() => { setSelectedBrigade(null); setSelectedEodrCategory(null); setSelectedAnnee2Track(null) }}>
-                  ← Back
-                </button>
-              )}
-              <div className="content-box">
-                {!selectedBrigade ? (
-                  <div className="stats-row" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
-                    <div className="stat-box" onClick={() => { setSelectedBrigade('officier'); setSelectedEodrCategory(null); setSelectedAnnee2Track(null) }} style={{ padding: '2rem', border: '1px solid #ddd', borderRadius: '8px', textAlign: 'center', cursor: 'pointer' }}>
-                      <h3>Officier</h3>
-                    </div>
-                    <div className="stat-box" onClick={() => { setSelectedBrigade('odr'); setSelectedEodrCategory(null); setSelectedAnnee2Track(null) }} style={{ padding: '2rem', border: '1px solid #ddd', borderRadius: '8px', textAlign: 'center', cursor: 'pointer' }}>
-                      <h3>Officier du Rang</h3>
-                    </div>
-                    <div className="stat-box" onClick={() => { setSelectedBrigade('eodr'); setSelectedEodrCategory(null); setSelectedAnnee2Track(null) }} style={{ padding: '2rem', border: '1px solid #ddd', borderRadius: '8px', textAlign: 'center', cursor: 'pointer' }}>
-                      <h3>EODR</h3>
-                    </div>
-                  </div>
-                ) : (
-                  selectedBrigade === 'eodr' ? (
-                    <div>
-                      <div className="eodr-filter-row">
-                        {eodrCategories.map((item) => (
-                          <button
-                            key={item.key}
-                            className={`eodr-filter-btn ${selectedEodrCategory === item.key ? 'active' : ''}`}
-                            onClick={() => {
-                              setSelectedEodrCategory(item.key)
-                              if (item.key !== 'annee2') setSelectedAnnee2Track(null)
-                            }}
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
+        <div className="ins-thead">
+          <div>Nom du stage</div>
+          <div>Étudiants</div>
+          <div>Durée (sem.)</div>
+          <div />
+        </div>
 
-                      {!selectedEodrCategory ? (
-                        <p className="no-data">Select a category button above.</p>
-                      ) : (
-                        (() => {
-                          const selectedItem = eodrCategories.find((item) => item.key === selectedEodrCategory)
-
-                          if (!selectedItem) return <p className="no-data">No data</p>
-
-                          const selectedStages = data.stages.filter((s) => {
-                            const matchesCategory = selectedItem.filter(s)
-                            if (!matchesCategory) return false
-                            if (selectedItem.key !== 'annee2' || !selectedAnnee2Track) return true
-                            return s.nom_stage?.toLowerCase().includes(selectedAnnee2Track.toLowerCase())
-                          })
-
-                          return (
-                            <div style={{ marginTop: '1rem' }}>
-                              <h4 style={{ color: '#0d9488', marginBottom: '1rem' }}>{selectedItem.label}</h4>
-
-                              {selectedItem.key === 'annee2' && (
-                                <div className="track-filter-row">
-                                  {annee2Tracks.map((track) => (
-                                    <button
-                                      key={track}
-                                      className={`track-filter-btn ${selectedAnnee2Track === track ? 'active' : ''}`}
-                                      onClick={() => setSelectedAnnee2Track(track)}
-                                    >
-                                      {track}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-
-                              {selectedItem.key === 'annee2' && !selectedAnnee2Track ? (
-                                <p className="no-data">Select Informatique, Technique, or Exploitation.</p>
-                              ) : selectedStages.length > 0 ? (
-                                selectedStages.map((stage) => (
-                                  <div key={stage.id_stage} className="stage-item">
-                                    <h4>{stage.nom_stage}</h4>
-                                    <p>{stage.start_date} to {stage.end_date}</p>
-                                    {stage.location && <p>Location: {stage.location}</p>}
-                                  </div>
-                                ))
-                              ) : (
-                                <p className="no-data">No stages</p>
-                              )}
-                            </div>
-                          )
-                        })()
-                      )}
-                    </div>
-                  ) : (
-                    <div>
-                      <button
-                        className="add-stage-action-btn"
-                        onClick={() => setShowAddStage(!showAddStage)}
-                      >
-                        Add new stage
-                      </button>
-
-                      {showAddStage && (
-                        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                          <input
-                            type="text"
-                            value={newStageName}
-                            onChange={(e) => setNewStageName(e.target.value)}
-                            placeholder="Stage name"
-                            style={{ flex: 1, padding: '0.5rem' }}
-                          />
-                          <button onClick={() => handleAddStage(selectedBrigade)} style={{ padding: '0.5rem 1rem', cursor: 'pointer' }}>
-                            Save
-                          </button>
-                        </div>
-                      )}
-
-                      {data.stages.filter((s) => {
-                        if (selectedBrigade === 'officier') return s.nom_stage?.toUpperCase().startsWith('OFFICIER -')
-                        return s.nom_stage?.toUpperCase().startsWith('ODR -')
-                      }).length > 0 ? (
-                        data.stages
-                          .filter((s) => {
-                            if (selectedBrigade === 'officier') return s.nom_stage?.toUpperCase().startsWith('OFFICIER -')
-                            return s.nom_stage?.toUpperCase().startsWith('ODR -')
-                          })
-                          .map((stage) => (
-                            <div key={stage.id_stage} className="stage-item">
-                              <h4>{stage.nom_stage}</h4>
-                              <p>{stage.start_date} to {stage.end_date}</p>
-                              {stage.location && <p>Location: {stage.location}</p>}
-                            </div>
-                          ))
-                      ) : (
-                        <p className="no-data">No stages for this category</p>
-                      )}
-                    </div>
-                  )
-                )}
-              </div>
-            </section>
-          )}
-
-          {activeTab === 'notes' && (
-            <section className="table-section">
-              <h2>Notes</h2>
-              <div className="content-box">
-                <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                  {[
-                    {
-                      label: 'Officier',
-                      filter: (n) => {
-                        const student = data.eleves.find((e) => e.id_eleve === n.eleve)
-                        const brigade = student && data.brigades.find((b) => b.id_brigade === student.brigade)
-                        const brigadeName = brigade?.nom_brigade?.toLowerCase() || ''
-                        return brigadeName.includes('officier') && !brigadeName.includes('rang')
-                      },
-                    },
-                    {
-                      label: 'Officier du Rang',
-                      filter: (n) => {
-                        const student = data.eleves.find((e) => e.id_eleve === n.eleve)
-                        const brigade = student && data.brigades.find((b) => b.id_brigade === student.brigade)
-                        return brigade?.nom_brigade?.toLowerCase().includes('officier du rang')
-                      },
-                    },
-                    {
-                      label: 'EODR',
-                      filter: (n) => {
-                        const student = data.eleves.find((e) => e.id_eleve === n.eleve)
-                        const brigade = student && data.brigades.find((b) => b.id_brigade === student.brigade)
-                        return brigade?.nom_brigade?.toLowerCase().includes('eodr')
-                      },
-                    },
-                  ].map((col) => (
-                    <div key={col.label} style={{ flex: 1, minWidth: '200px', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem' }}>
-                      <h4 style={{ color: '#0d9488', marginBottom: '1rem', borderBottom: '1px solid #e5e7eb', paddingBottom: '0.5rem' }}>{col.label}</h4>
-                      {data.notes.filter(col.filter).length > 0 ? (
-                        data.notes.filter(col.filter).map((note) => {
-                          const student = data.eleves.find((e) => e.id_eleve === note.eleve)
-                          const studentName = student ? `${student.nom} ${student.prenom}` : (note.eleve || 'Unknown')
-                          const matiere = data.matieres.find((m) => m.id_matiere === note.matiere)
-                          const matiereName = matiere ? matiere.nom_matiere : (note.matiere || 'N/A')
-                          return (
-                            <div key={note.id || Math.random()} className="stage-item">
-                              <h4>{studentName}</h4>
-                              <p>Matiere: {matiereName}</p>
-                              <p>Note: {note.value || note.note || 'N/A'}</p>
-                            </div>
-                          )
-                        })
-                      ) : (
-                        <p className="no-data">No notes</p>
-                      )}
-                    </div>
-                  ))}
+        {insList.length === 0
+          ? <p className="ins-empty">Aucun stage. Utilisez la ligne ci-dessous pour en ajouter.</p>
+          : insList.map(stage => {
+              const entry    = stageStats.find(i => i.category === insCat && i.stage === stage)
+              const count    = entry?.count    ?? 0
+              const duration = entry?.duration ?? 0
+              return (
+                <div key={stage} className="ins-row">
+                  <div className="ins-stage-name">{stage}</div>
+                  <input className="ins-count" type="number" min="0" value={count}
+                    onChange={e => updateCount(insCat, stage, e.target.value)} />
+                  <input className="ins-count" type="number" min="0" value={duration}
+                    onChange={e => updateDuration(insCat, stage, e.target.value)} />
+                  <button className="ins-remove" onClick={() => removeStage(insCat, stage)}>
+                    Supprimer
+                  </button>
                 </div>
-              </div>
-            </section>
-          )}
-        </main>
+              )
+            })
+        }
+
+        <div className="ins-new-row">
+          <input className="ins-name" type="text"
+            placeholder="Nom du nouveau stage…"
+            value={insName}
+            onChange={e => { setInsName(e.target.value); if (insError) setInsError('') }}
+            onKeyDown={e => e.key === 'Enter' && handleInsAdd()} />
+          <input className="ins-count" type="number" min="0"
+            placeholder="0"
+            value={insCount}
+            onChange={e => { setInsCount(e.target.value); if (insError) setInsError('') }}
+            onKeyDown={e => e.key === 'Enter' && handleInsAdd()} />
+          <input className="ins-count" type="number" min="0"
+            placeholder="0"
+            value={insDuration}
+            onChange={e => { setInsDuration(e.target.value); if (insError) setInsError('') }}
+            onKeyDown={e => e.key === 'Enter' && handleInsAdd()} />
+          <button className="ins-add-btn" onClick={handleInsAdd}>
+            Ajouter
+          </button>
+        </div>
+
+        {insError && <p className="ins-error">{insError}</p>}
       </div>
     </div>
   )
 }
 
-export default App
+/* ── StageTable (top-level so React never remounts it on parent re-render) ── */
+function StageTable({ stageCatalog, stageStats, categoryTotals, addInputs, setAddInputs, onUpdateCount, onUpdateDuration, onRemoveStage, onAddStage }) {
+  return (
+    <div className="stage-table-wrap">
+      {CATEGORIES.map(cat => {
+        const stageList = stageCatalog[cat.key] || []
+        const total     = categoryTotals[cat.key]
+        return (
+          <div key={cat.key} className="stage-category-block">
+            <div className="stage-cat-header">
+              <div className="stage-cat-title">
+                <span className="cat-dot" style={{ background: cat.color }} />
+                {cat.label}
+              </div>
+              <div className="stage-cat-meta">
+                {stageList.length} stage{stageList.length !== 1 ? 's' : ''} &bull; {total} étudiant{total !== 1 ? 's' : ''}
+              </div>
+            </div>
+
+            {stageList.length === 0
+              ? <p className="stage-empty">Aucun stage dans cette catégorie.</p>
+              : stageList.map(stage => {
+                  const entry    = stageStats.find(i => i.category === cat.key && i.stage === stage)
+                  const count    = entry?.count    ?? 0
+                  const duration = entry?.duration ?? 0
+                  return (
+                    <div key={stage} className="stage-row">
+                      <div className="stage-name">{stage}</div>
+                      <div className="count-cell">
+                        <input className="count-input" type="number" min="0" value={count}
+                          onChange={e => onUpdateCount(cat.key, stage, e.target.value)} />
+                        <span className="count-label">étudiants</span>
+                      </div>
+                      <div className="count-cell">
+                        <input className="count-input" type="number" min="0" value={duration}
+                          onChange={e => onUpdateDuration(cat.key, stage, e.target.value)} />
+                        <span className="count-label">sem.</span>
+                      </div>
+                      <div className="stage-actions">
+                        <button className="btn-icon btn-icon--danger"
+                          onClick={() => onRemoveStage(cat.key, stage)}>
+                          Supprimer
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })
+            }
+
+            <div className="add-stage-inline">
+              <input className="add-stage-input" type="text"
+                placeholder="Nouveau stage…"
+                value={addInputs[cat.key]}
+                onChange={e => setAddInputs(prev => ({ ...prev, [cat.key]: e.target.value }))}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onAddStage(cat.key, addInputs[cat.key]) } }}
+              />
+              <button className="btn btn-primary btn-sm"
+                onClick={() => onAddStage(cat.key, addInputs[cat.key])}>
+                Ajouter
+              </button>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/* ── App ───────────────────────────────────────────────────────────────── */
+export default function App() {
+  const [darkMode,   setDarkMode]   = useState(true)
+  const [activeMenu, setActiveMenu] = useState('dashboard')
+
+  /* ── Data state ─────────────────────────────────────────────────────── */
+  const [stageStats, setStageStats] = useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('stageStats') || '[]')
+      if (!Array.isArray(raw)) return []
+      return raw.map(item => {
+        const category = normalize(item.category)
+        const stage    = item.stage || item.name || ''
+        const count    = Number(item.count)
+        if (!category || !stage || !Number.isFinite(count)) return null
+        return { id: item.id || Date.now() + Math.random(), category, stage, count }
+      }).filter(Boolean)
+    } catch { return [] }
+  })
+
+  const [stageCatalog, setStageCatalog] = useState(() => {
+    const inf = { OFFICIER: [], OFFICIER_DU_RANG: [], EODR: [] }
+    // will be populated after stageStats initialises — handled below
+    return inf
+  })
+
+  // Populate catalog from stageStats on first render
+  useEffect(() => {
+    const inf = { OFFICIER: [], OFFICIER_DU_RANG: [], EODR: [] }
+    stageStats.forEach(({ category, stage }) => {
+      if (inf[category] && !inf[category].includes(stage)) inf[category].push(stage)
+    })
+    try {
+      const raw = JSON.parse(localStorage.getItem('stageCatalog') || '{}')
+      setStageCatalog({
+        OFFICIER:         Array.isArray(raw.OFFICIER)         ? [...new Set([...raw.OFFICIER,         ...inf.OFFICIER])]         : inf.OFFICIER,
+        OFFICIER_DU_RANG: Array.isArray(raw.OFFICIER_DU_RANG) ? [...new Set([...raw.OFFICIER_DU_RANG, ...inf.OFFICIER_DU_RANG])] : inf.OFFICIER_DU_RANG,
+        EODR:             Array.isArray(raw.EODR)             ? [...new Set([...raw.EODR,             ...inf.EODR])]             : inf.EODR,
+      })
+    } catch { setStageCatalog(inf) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /* add-stage input per category (used in dashboard tab) */
+  const [addInputs, setAddInputs] = useState({ OFFICIER: '', OFFICIER_DU_RANG: '', EODR: '' })
+
+  /* sync theme */
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light')
+  }, [darkMode])
+
+  /* ── Persist helpers ────────────────────────────────────────────────── */
+  const saveStats   = s => { setStageStats(s);   localStorage.setItem('stageStats',   JSON.stringify(s)) }
+  const saveCatalog = c => { setStageCatalog(c); localStorage.setItem('stageCatalog', JSON.stringify(c)) }
+
+  /* ── Derived data ───────────────────────────────────────────────────── */
+  const categoryTotals = useMemo(() =>
+    stageStats.reduce((acc, { category, count }) => {
+      acc[category] = (acc[category] || 0) + count
+      return acc
+    }, { OFFICIER: 0, OFFICIER_DU_RANG: 0, EODR: 0 }),
+    [stageStats]
+  )
+
+  const grandTotal = Object.values(categoryTotals).reduce((s, v) => s + v, 0)
+
+  const barData = useMemo(() => {
+    const map = {}
+    stageStats.forEach(({ stage, category, count }) => {
+      if (!map[stage]) map[stage] = { name: stage }
+      map[stage][category] = (map[stage][category] || 0) + count
+    })
+    return Object.values(map)
+  }, [stageStats])
+
+  const pieData = useMemo(() =>
+    CATEGORIES.map(c => ({ name: c.label, value: categoryTotals[c.key], fill: c.color }))
+      .filter(d => d.value > 0),
+    [categoryTotals]
+  )
+
+  const durationPieData = useMemo(() =>
+    stageStats
+      .filter(s => (s.duration || 0) > 0)
+      .map((s, i) => ({
+        name:     s.stage,
+        value:    s.duration,
+        fill:     PALETTE[i % PALETTE.length],
+        category: CATEGORIES.find(c => c.key === s.category)?.label || s.category,
+      })),
+    [stageStats]
+  )
+
+  const totalDuration = durationPieData.reduce((sum, d) => sum + d.value, 0)
+
+  /* ── Handlers ───────────────────────────────────────────────────────── */
+  const addStage = (catKey, name) => {
+    const clean = name.trim()
+    if (!clean) return false
+    const existing = stageCatalog[catKey] || []
+    if (existing.some(s => s.toLowerCase() === clean.toLowerCase())) return false
+    saveCatalog({ ...stageCatalog, [catKey]: [...existing, clean] })
+    setAddInputs(prev => ({ ...prev, [catKey]: '' }))
+    return true
+  }
+
+  const removeStage = (catKey, stage) => {
+    saveCatalog({ ...stageCatalog, [catKey]: (stageCatalog[catKey] || []).filter(s => s !== stage) })
+    saveStats(stageStats.filter(i => !(i.category === catKey && i.stage === stage)))
+  }
+
+  const updateCount = (catKey, stage, raw) => {
+    const count = parseInt(raw, 10)
+    if (isNaN(count) || count < 0) return
+    const idx = stageStats.findIndex(i => i.category === catKey && i.stage === stage)
+    if (idx >= 0) {
+      const updated = [...stageStats]; updated[idx] = { ...updated[idx], count }; saveStats(updated)
+    } else {
+      saveStats([...stageStats, { id: Date.now(), stage, category: catKey, count, duration: 0 }])
+    }
+  }
+
+  const updateDuration = (catKey, stage, raw) => {
+    const duration = parseInt(raw, 10)
+    if (isNaN(duration) || duration < 0) return
+    const idx = stageStats.findIndex(i => i.category === catKey && i.stage === stage)
+    if (idx >= 0) {
+      const updated = [...stageStats]; updated[idx] = { ...updated[idx], duration }; saveStats(updated)
+    } else {
+      saveStats([...stageStats, { id: Date.now(), stage, category: catKey, count: 0, duration }])
+    }
+  }
+
+  /* ── Render ─────────────────────────────────────────────────────────── */
+  return (
+    <div className="app">
+
+      {/* Navbar */}
+      <nav className="navbar">
+        <div className="nav-container">
+          <span className="logo">Tableau de Bord Administratif</span>
+          <div className="nav-right">
+            <button className="nav-btn" onClick={() => setDarkMode(d => !d)}>
+              {darkMode ? 'Mode clair' : 'Mode sombre'}
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div className="layout">
+
+        {/* Sidebar */}
+        <aside className="sidebar">
+          <div className="sidebar-menu">
+            {[
+              { id: 'dashboard', label: 'Tableau de Bord' },
+              { id: 'insertion', label: 'Insertion' },
+              { id: 'archive',   label: 'Archive' },
+            ].map(({ id, label }) => (
+              <button key={id}
+                className={`sidebar-item ${activeMenu === id ? 'active' : ''}`}
+                onClick={() => setActiveMenu(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        {/* Main content (only this scrolls) */}
+        <main className="main-content">
+
+          {/* ── Dashboard ───────────────────────────────────────── */}
+          {activeMenu === 'dashboard' && (
+            <div>
+              <div className="section-header">
+                <div>
+                  <div className="section-title">Statistiques des Stages</div>
+                  <div className="section-sub">Vue d'ensemble des inscriptions et répartition des étudiants</div>
+                </div>
+                <div className="section-date">
+                  {new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </div>
+              </div>
+
+              {/* KPI row */}
+              <div className="kpi-row">
+                <div className="kpi-card">
+                  <div className="kpi-accent" style={{ background: '#88c0d0' }} />
+                  <div className="kpi-body">
+                    <span className="kpi-value">{grandTotal}</span>
+                    <span className="kpi-label">Total étudiants</span>
+                    <span className="kpi-sub">toutes catégories</span>
+                  </div>
+                </div>
+                {CATEGORIES.map(c => (
+                  <div key={c.key} className="kpi-card">
+                    <div className="kpi-accent" style={{ background: c.color }} />
+                    <div className="kpi-body">
+                      <span className="kpi-value">{categoryTotals[c.key]}</span>
+                      <span className="kpi-label">{c.label}</span>
+                      <span className="kpi-sub">
+                        {stageCatalog[c.key]?.length || 0} stage{stageCatalog[c.key]?.length !== 1 ? 's' : ''}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Charts */}
+              <div className="charts-row">
+                <div className="chart-panel">
+                  <div className="panel-header">
+                    <span className="panel-title">Etudiants par stage</span>
+                    <span className="panel-badge">{stageStats.length} entrée{stageStats.length !== 1 ? 's' : ''}</span>
+                  </div>
+                  {barData.length === 0
+                    ? <div className="chart-empty">Aucune donnée. Ajoutez des stages ci-dessous.</div>
+                    : (
+                      <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={barData} margin={{ top: 12, right: 8, left: 0, bottom: 36 }}
+                          barCategoryGap="30%" barGap={3}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                          <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                            angle={-35} textAnchor="end" interval={0} />
+                          <YAxis allowDecimals={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                            axisLine={false} tickLine={false} />
+                          <Tooltip content={<BarTip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+                          <Legend wrapperStyle={{ paddingTop: 8, fontSize: 12, color: 'var(--text-muted)' }} />
+                          {CATEGORIES.map(c => (
+                            <Bar key={c.key} dataKey={c.key} name={c.label}
+                              fill={c.color} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                          ))}
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )
+                  }
+                </div>
+
+                <div className="chart-panel">
+                  <div className="panel-header">
+                    <span className="panel-title">Répartition</span>
+                  </div>
+                  {pieData.length === 0
+                    ? <div className="chart-empty">Aucune donnée.</div>
+                    : (
+                      <div className="donut-wrap">
+                        <ResponsiveContainer width="100%" height={200}>
+                          <PieChart>
+                            <Pie data={pieData} cx="50%" cy="50%"
+                              innerRadius={55} outerRadius={90}
+                              dataKey="value" labelLine={false} label={PieLabel}>
+                              {pieData.map((d, i) => <Cell key={i} fill={d.fill} />)}
+                            </Pie>
+                            <Tooltip content={<PieTip />} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div className="donut-center">
+                          <span className="donut-total">{grandTotal}</span>
+                          <span className="donut-sub">total</span>
+                        </div>
+                        <div className="donut-legend">
+                          {pieData.map(d => (
+                            <div key={d.name} className="donut-legend-row">
+                              <span className="donut-legend-dot" style={{ background: d.fill }} />
+                              <span className="donut-legend-name">{d.name}</span>
+                              <span className="donut-legend-val">{d.value}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  }
+                </div>
+              </div>
+
+              {/* Duration donut chart */}
+              <div className="chart-panel dur-panel" style={{ marginBottom: 24 }}>
+                <div className="panel-header">
+                  <span className="panel-title">Durée des stages</span>
+                  <span className="panel-badge">{totalDuration} semaine{totalDuration !== 1 ? 's' : ''} au total</span>
+                </div>
+                {durationPieData.length === 0
+                  ? <div className="chart-empty">Aucune durée renseignée. Ajoutez des semaines dans le tableau ci-dessous.</div>
+                  : (
+                    <div className="dur-layout">
+                      <div className="dur-donut">
+                        <ResponsiveContainer width="100%" height={260}>
+                          <PieChart>
+                            <Pie data={durationPieData} cx="50%" cy="50%"
+                              innerRadius={70} outerRadius={110}
+                              dataKey="value" labelLine={false} label={PieLabel}>
+                              {durationPieData.map((d, i) => <Cell key={i} fill={d.fill} />)}
+                            </Pie>
+                            <Tooltip content={<DurTip />} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div className="donut-center" style={{ top: 130 }}>
+                          <span className="donut-total">{totalDuration}</span>
+                          <span className="donut-sub">sem.</span>
+                        </div>
+                      </div>
+                      <div className="dur-legend">
+                        {durationPieData.map(d => (
+                          <div key={d.name} className="donut-legend-row">
+                            <span className="donut-legend-dot" style={{ background: d.fill }} />
+                            <span className="donut-legend-name">
+                              {d.name}
+                              <span className="dur-legend-cat"> — {d.category}</span>
+                            </span>
+                            <span className="donut-legend-val">{d.value} sem.</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                }
+              </div>
+
+              {/* Stage table with inline add/remove/edit */}
+              <StageTable
+                stageCatalog={stageCatalog}
+                stageStats={stageStats}
+                categoryTotals={categoryTotals}
+                addInputs={addInputs}
+                setAddInputs={setAddInputs}
+                onUpdateCount={updateCount}
+                onUpdateDuration={updateDuration}
+                onRemoveStage={removeStage}
+                onAddStage={addStage}
+              />
+            </div>
+          )}
+
+          {/* ── Insertion ───────────────────────────────────────── */}
+          {activeMenu === 'insertion' && (
+            <InsertionPanel
+              stageCatalog={stageCatalog}
+              stageStats={stageStats}
+              categoryTotals={categoryTotals}
+              saveCatalog={saveCatalog}
+              saveStats={saveStats}
+              updateCount={updateCount}
+              removeStage={removeStage}
+            />
+          )}
+
+          {/* ── Archive ─────────────────────────────────────────── */}
+          {activeMenu === 'archive' && (
+            <div className="placeholder-view">
+              <h3>Archive</h3>
+              <p>Les fonctionnalités d'archive seront disponibles prochainement.</p>
+            </div>
+          )}
+
+        </main>
+      </div>
+    </div>
+  )
+}
