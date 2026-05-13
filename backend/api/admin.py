@@ -1,7 +1,8 @@
 from django.contrib import admin
 from .models import (
-    Promotion, Stagiaire, Brigade, Matiere, 
-    Professeur, Stage, StageGroupement, Examen, Note
+    Promotion, Stagiaire, Brigade, Matiere,
+    StageEntry, FicheInsertion, FicheNote,
+    ArchiveEntry, SavedAverage, ScheduledExam,
 )
 
 
@@ -16,24 +17,9 @@ class PromotionAdmin(admin.ModelAdmin):
 @admin.register(Stagiaire)
 class StagiaireAdmin(admin.ModelAdmin):
     list_display = ('matricule', 'nom', 'prenom', 'promotion', 'categorie', 'grade', 'unite')
-    list_filter = ('promotion', 'categorie', 'discipline')
+    list_filter = ('promotion', 'categorie')
     search_fields = ('matricule', 'nom', 'prenom')
     ordering = ['nom', 'prenom']
-    fieldsets = (
-        ('Informations Personnelles', {
-            'fields': ('matricule', 'nom', 'prenom', 'grade', 'unite')
-        }),
-        ('Classification', {
-            'fields': ('discipline', 'sous_discipline', 'categorie', 'dogme')
-        }),
-        ('Promotion', {
-            'fields': ('promotion',)
-        }),
-        ('Métadonnées', {
-            'fields': ('created_at', 'updated_at'),
-            'classes': ('collapse',)
-        }),
-    )
     readonly_fields = ('created_at', 'updated_at')
 
 
@@ -50,41 +36,46 @@ class MatiereAdmin(admin.ModelAdmin):
     readonly_fields = ('created_at', 'updated_at')
 
 
-@admin.register(Professeur)
-class ProfesseurAdmin(admin.ModelAdmin):
-    list_display = ('matricule', 'nom', 'prenom', 'specialite')
-    list_filter = ('specialite',)
-    search_fields = ('matricule', 'nom', 'prenom')
-    readonly_fields = ('created_at', 'updated_at')
-
-
-@admin.register(Stage)
-class StageAdmin(admin.ModelAdmin):
-    list_display = ('nom_stage', 'promotion', 'type_stage', 'start_date', 'end_date')
-    list_filter = ('promotion', 'type_stage', 'start_date')
+@admin.register(StageEntry)
+class StageEntryAdmin(admin.ModelAdmin):
+    list_display = ('nom_stage', 'category', 'student_count', 'duration_weeks', 'start_date')
+    list_filter = ('category',)
     search_fields = ('nom_stage',)
-    filter_horizontal = ('matieres',)
-    readonly_fields = ('created_at', 'updated_at')
 
 
-@admin.register(StageGroupement)
-class StageGroupementAdmin(admin.ModelAdmin):
-    list_display = ('stage', 'brigade', 'created_at')
-    list_filter = ('stage__promotion', 'brigade')
-    search_fields = ('stage__nom_stage', 'brigade__nom_brigade')
+@admin.register(FicheInsertion)
+class FicheInsertionAdmin(admin.ModelAdmin):
+    list_display = ('nom_stage', 'category', 'speciality', 'brigade', 'subject', 'coeff', 'saved_at')
+    list_filter = ('category',)
+    search_fields = ('nom_stage', 'subject', 'brigade')
+    ordering = ['-saved_at']
 
 
-@admin.register(Examen)
-class ExamenAdmin(admin.ModelAdmin):
-    list_display = ('nom_examen', 'matiere', 'professeur', 'date_examen', 'sem_examen')
-    list_filter = ('matiere', 'professeur', 'date_examen', 'sem_examen')
-    search_fields = ('nom_examen', 'matiere__nom_matiere')
-    readonly_fields = ('created_at', 'updated_at')
+@admin.register(FicheNote)
+class FicheNoteAdmin(admin.ModelAdmin):
+    list_display = ('matricule', 'nom', 'prenom', 'note', 'fiche')
+    search_fields = ('matricule', 'nom', 'prenom')
 
 
-@admin.register(Note)
-class NoteAdmin(admin.ModelAdmin):
-    list_display = ('stagiaire', 'examen', 'value_note', 'created_at')
-    list_filter = ('examen__matiere', 'examen__date_examen')
-    search_fields = ('stagiaire__nom', 'stagiaire__matricule')
-    readonly_fields = ('created_at', 'updated_at')
+@admin.register(ArchiveEntry)
+class ArchiveEntryAdmin(admin.ModelAdmin):
+    list_display = ('stage_name', 'year', 'cat_label', 'brigade', 'created_at')
+    list_filter = ('cat_label', 'year')
+    search_fields = ('stage_name',)
+    ordering = ['-created_at']
+
+
+@admin.register(SavedAverage)
+class SavedAverageAdmin(admin.ModelAdmin):
+    list_display = ('label', 'category', 'stage', 'brigade', 'saved_at')
+    list_filter = ('category',)
+    search_fields = ('label', 'stage')
+    ordering = ['-saved_at']
+
+
+@admin.register(ScheduledExam)
+class ScheduledExamAdmin(admin.ModelAdmin):
+    list_display = ('title', 'kind', 'category', 'stage', 'exam_date', 'end_date')
+    list_filter = ('kind', 'category')
+    search_fields = ('title', 'stage', 'subject')
+    ordering = ['exam_date', 'exam_time']

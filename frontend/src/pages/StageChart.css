@@ -1,8 +1,0 @@
-/* StageChart helpers — main styles live in Dashboard.css */
-.recharts-default-legend {
-  font-size: 0.8rem !important;
-}
-
-.recharts-cartesian-axis-tick-value {
-  font-size: 11px;
-}

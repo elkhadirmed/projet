@@ -1,12 +1,10 @@
 from django.db import models
-from django.core.validators import MinValueValidator, MaxValueValidator
 
 
 class Promotion(models.Model):
-    """Promotion (Parcours/Programme) entity"""
     id_promotion = models.AutoField(primary_key=True)
     nom_promotion = models.CharField(max_length=100)
-    
+
     CATEGORIE_CHOICES = [
         ('OFFICIER', 'Officier'),
         ('ODR', 'ODR'),
@@ -14,209 +12,229 @@ class Promotion(models.Model):
     ]
     categorie = models.CharField(max_length=20, choices=CATEGORIE_CHOICES)
     annee_scolaire = models.CharField(max_length=9)
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
+
+    created_at = models.DateTimeField(auto_now_add=True, db_column='cree_le')
+    updated_at = models.DateTimeField(auto_now=True, db_column='modifie_le')
+
     class Meta:
         db_table = 'promotions'
         ordering = ['nom_promotion']
         verbose_name = 'Promotion'
         verbose_name_plural = 'Promotions'
-    
+
     def __str__(self):
         return f"{self.nom_promotion} ({self.categorie}) - {self.annee_scolaire}"
 
 
 class Stagiaire(models.Model):
-    """Stagiaire entity"""
     id_stagiaire = models.AutoField(primary_key=True)
     matricule = models.CharField(max_length=20, unique=True)
     nom = models.CharField(max_length=50)
     prenom = models.CharField(max_length=50)
     grade = models.CharField(max_length=20, blank=True, null=True)
     unite = models.CharField(max_length=100, blank=True, null=True)
-    
+
     dogme = models.TextField(blank=True, null=True)
     discipline = models.CharField(max_length=50, blank=True, null=True)
     sous_discipline = models.CharField(max_length=50, blank=True, null=True)
-    
+
     CATEGORIE_CHOICES = [
         ('OFFICIER', 'Officier'),
         ('ODR', 'ODR'),
         ('EODR', 'EODR'),
     ]
     categorie = models.CharField(max_length=20, choices=CATEGORIE_CHOICES)
-    
+
     promotion = models.ForeignKey(Promotion, on_delete=models.CASCADE, related_name='stagiaires')
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
+
+    created_at = models.DateTimeField(auto_now_add=True, db_column='cree_le')
+    updated_at = models.DateTimeField(auto_now=True, db_column='modifie_le')
+
     class Meta:
         db_table = 'stagiaires'
         ordering = ['nom', 'prenom']
         unique_together = ['matricule']
         verbose_name = 'Stagiaire'
         verbose_name_plural = 'Stagiaires'
-    
+
     def __str__(self):
         return f"{self.nom} {self.prenom} ({self.matricule})"
-    
+
     @property
     def full_name(self):
         return f"{self.nom} {self.prenom}"
 
 
 class Brigade(models.Model):
-    """Brigade entity"""
     id_brigade = models.AutoField(primary_key=True)
     nom_brigade = models.CharField(max_length=50, unique=True)
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
+
+    created_at = models.DateTimeField(auto_now_add=True, db_column='cree_le')
+    updated_at = models.DateTimeField(auto_now=True, db_column='modifie_le')
+
     class Meta:
         db_table = 'brigades'
         ordering = ['nom_brigade']
         verbose_name = 'Brigade'
         verbose_name_plural = 'Brigades'
-    
+
     def __str__(self):
         return self.nom_brigade
 
 
 class Matiere(models.Model):
-    """Matiere entity"""
     id_matiere = models.AutoField(primary_key=True)
     nom_matiere = models.CharField(max_length=80, unique=True)
     coeff = models.DecimalField(max_digits=4, decimal_places=2)
     volume_horaire = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
+
+    created_at = models.DateTimeField(auto_now_add=True, db_column='cree_le')
+    updated_at = models.DateTimeField(auto_now=True, db_column='modifie_le')
+
     class Meta:
         db_table = 'matieres'
         ordering = ['nom_matiere']
         verbose_name = 'Matière'
         verbose_name_plural = 'Matières'
-    
+
     def __str__(self):
         return f"{self.nom_matiere} (Coeff: {self.coeff})"
 
 
-class Professeur(models.Model):
-    """Professeur entity"""
-    id_prof = models.AutoField(primary_key=True)
-    matricule = models.CharField(max_length=20, unique=True)
-    nom = models.CharField(max_length=50)
-    prenom = models.CharField(max_length=50)
-    grade = models.CharField(max_length=30, blank=True, null=True)
-    specialite = models.CharField(max_length=50, blank=True, null=True)
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
-    class Meta:
-        db_table = 'professeurs'
-        ordering = ['nom', 'prenom']
-        unique_together = ['matricule']
-        verbose_name = 'Professeur'
-        verbose_name_plural = 'Professeurs'
-    
-    def __str__(self):
-        return f"{self.nom} {self.prenom}"
+# ── Frontend-specific models ──────────────────────────────────────────────────
 
+class StageEntry(models.Model):
+    CATEGORY_CHOICES = [
+        ('OFFICIER',         'Officier'),
+        ('OFFICIER_DU_RANG', 'Officier du Rang'),
+        ('EODR',             'EODR'),
+    ]
+    category       = models.CharField(max_length=20, choices=CATEGORY_CHOICES, db_column='categorie')
+    nom_stage      = models.CharField(max_length=200)
+    student_count  = models.IntegerField(default=0, db_column='nombre_stagiaires')
+    duration_weeks = models.IntegerField(default=0, db_column='duree_semaines')
+    start_date     = models.DateField(null=True, blank=True, db_column='date_debut')
+    brigades       = models.JSONField(default=list)
+    specialities   = models.JSONField(default=list, db_column='specialites')
 
-class Stage(models.Model):
-    """Stage entity"""
-    id_stage = models.AutoField(primary_key=True)
-    nom_stage = models.CharField(max_length=100)
-    description = models.TextField(blank=True, null=True)
-    type_stage = models.CharField(max_length=20, blank=True, null=True)
-    
-    start_date = models.DateField()
-    end_date = models.DateField()
-    
-    promotion = models.ForeignKey(Promotion, on_delete=models.CASCADE, related_name='stages')
-    matieres = models.ManyToManyField(Matiere, related_name='stages', blank=True)
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
     class Meta:
         db_table = 'stages'
-        ordering = ['-start_date']
-        verbose_name = 'Stage'
-        verbose_name_plural = 'Stages'
-    
+        unique_together = [('category', 'nom_stage')]
+        ordering = ['category', 'nom_stage']
+
     def __str__(self):
-        return f"{self.nom_stage} ({self.start_date} - {self.end_date})"
+        return f"{self.category} — {self.nom_stage}"
 
 
-class StageGroupement(models.Model):
-    """Association between Stage and Brigade"""
-    id_stage_groupement = models.AutoField(primary_key=True)
-    stage = models.ForeignKey(Stage, on_delete=models.CASCADE, related_name='brigade_groupements')
-    brigade = models.ForeignKey(Brigade, on_delete=models.CASCADE, related_name='stage_groupements')
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    
+class FicheInsertion(models.Model):
+    CATEGORY_CHOICES = [
+        ('OFFICIER',         'Officier'),
+        ('OFFICIER_DU_RANG', 'Officier du Rang'),
+        ('EODR',             'EODR'),
+    ]
+    category      = models.CharField(max_length=20, choices=CATEGORY_CHOICES, db_column='categorie')
+    cat_label     = models.CharField(max_length=100, blank=True, db_column='libelle_categorie')
+    nom_stage     = models.CharField(max_length=200, blank=True)
+    speciality    = models.CharField(max_length=200, blank=True, db_column='specialite')
+    brigade       = models.CharField(max_length=200, blank=True)
+    subject       = models.CharField(max_length=200, blank=True, db_column='matiere')
+    coeff         = models.DecimalField(max_digits=5, decimal_places=2, default=1)
+    date_test     = models.DateField(null=True, blank=True)
+    date_remise   = models.DateField(null=True, blank=True)
+    correcteur    = models.CharField(max_length=200, blank=True)
+    chef_module   = models.CharField(max_length=200, blank=True)
+    dir_formation = models.CharField(max_length=200, blank=True)
+    saved_at      = models.DateTimeField(auto_now_add=True, db_column='enregistre_le')
+
     class Meta:
-        db_table = 'stage_groupements'
-        unique_together = ['stage', 'brigade']
-        verbose_name = 'Stage Groupement'
-        verbose_name_plural = 'Stage Groupements'
-    
+        db_table = 'fiches'
+        ordering = ['-saved_at']
+
     def __str__(self):
-        return f"{self.stage.nom_stage} - {self.brigade.nom_brigade}"
+        return f"{self.cat_label} — {self.nom_stage} / {self.brigade} / {self.subject}"
 
 
-class Examen(models.Model):
-    """Examen entity"""
-    id_examen = models.AutoField(primary_key=True)
-    nom_examen = models.CharField(max_length=100)
-    date_examen = models.DateField()
-    sem_examen = models.IntegerField(blank=True, null=True)
-    
-    matiere = models.ForeignKey(Matiere, on_delete=models.CASCADE, related_name='examens')
-    professeur = models.ForeignKey(Professeur, on_delete=models.CASCADE, related_name='examens')
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
-    class Meta:
-        db_table = 'examens'
-        ordering = ['-date_examen']
-        verbose_name = 'Examen'
-        verbose_name_plural = 'Examens'
-    
-    def __str__(self):
-        return f"{self.nom_examen} - {self.matiere.nom_matiere}"
+class FicheNote(models.Model):
+    fiche     = models.ForeignKey(FicheInsertion, on_delete=models.CASCADE, related_name='rows')
+    stagiaire = models.ForeignKey(Stagiaire, on_delete=models.SET_NULL, null=True, blank=True, related_name='fiche_notes')
+    prenom    = models.CharField(max_length=100)
+    nom       = models.CharField(max_length=100)
+    grade     = models.CharField(max_length=50, blank=True)
+    matricule = models.CharField(max_length=50, blank=True)
+    unite     = models.CharField(max_length=100, blank=True)
+    note      = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
 
-
-class Note(models.Model):
-    """Note entity"""
-    id_note = models.AutoField(primary_key=True)
-    value_note = models.DecimalField(
-        max_digits=5,
-        decimal_places=2,
-        validators=[MinValueValidator(0), MaxValueValidator(20)]
-    )
-    
-    stagiaire = models.ForeignKey(Stagiaire, on_delete=models.CASCADE, related_name='notes')
-    examen = models.ForeignKey(Examen, on_delete=models.CASCADE, related_name='notes')
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    
     class Meta:
         db_table = 'notes'
-        unique_together = ['stagiaire', 'examen']
-        ordering = ['-created_at']
-        verbose_name = 'Note'
-        verbose_name_plural = 'Notes'
-    
+        ordering = ['nom', 'prenom']
+
     def __str__(self):
-        return f"{self.stagiaire.full_name} - {self.examen.nom_examen}: {self.value_note}/20"
+        return f"{self.nom} {self.prenom} — {self.note}"
+
+
+class ScheduledExam(models.Model):
+    EXAM_KIND_CHOICES = [
+        ('final',   'Examen final'),
+        ('partiel', 'Examen partiel'),
+        ('devoir',  'Devoir'),
+        ('autre',   'Autre'),
+    ]
+    title       = models.CharField(max_length=255, db_column='titre')
+    exam_date   = models.DateField(db_column='date_examen')
+    end_date    = models.DateField(null=True, blank=True, db_column='date_fin')
+    exam_time   = models.TimeField(null=True, blank=True, db_column='heure_examen')
+    kind        = models.CharField(max_length=20, choices=EXAM_KIND_CHOICES, default='final', db_column='type_examen')
+    category    = models.CharField(max_length=20, blank=True, db_column='categorie')
+    cat_label   = models.CharField(max_length=100, blank=True, db_column='libelle_categorie')
+    stage       = models.CharField(max_length=200, blank=True)
+    speciality  = models.CharField(max_length=200, blank=True, db_column='specialite')
+    brigade     = models.CharField(max_length=200, blank=True)
+    subject     = models.CharField(max_length=200, blank=True, db_column='matiere')
+    location    = models.CharField(max_length=200, blank=True, db_column='lieu')
+    description = models.TextField(blank=True)
+    created_at  = models.DateTimeField(auto_now_add=True, db_column='cree_le')
+
+    class Meta:
+        db_table = 'examens'
+        ordering = ['exam_date', 'exam_time']
+
+    def __str__(self):
+        return f"{self.title} — {self.exam_date}"
+
+
+class SavedAverage(models.Model):
+    label      = models.CharField(max_length=255, blank=True, db_column='libelle')
+    category   = models.CharField(max_length=20, blank=True, db_column='categorie')
+    cat_label  = models.CharField(max_length=100, blank=True, db_column='libelle_categorie')
+    stage      = models.CharField(max_length=200, blank=True)
+    brigade    = models.CharField(max_length=200, blank=True)
+    subjects   = models.JSONField(default=list, db_column='matieres')
+    results    = models.JSONField(default=list, db_column='resultats')
+    saved_at   = models.DateTimeField(auto_now_add=True, db_column='enregistre_le')
+
+    class Meta:
+        db_table = 'moyennes'
+        ordering = ['-saved_at']
+
+    def __str__(self):
+        return self.label or f"Moyennes {self.stage} / {self.brigade}"
+
+
+class ArchiveEntry(models.Model):
+    stage_name  = models.CharField(max_length=200, db_column='nom_stage')
+    year        = models.CharField(max_length=20, db_column='annee')
+    cat_label   = models.CharField(max_length=100, blank=True, db_column='libelle_categorie')
+    stage       = models.CharField(max_length=200, blank=True)
+    brigade     = models.CharField(max_length=200, blank=True)
+    subjects    = models.JSONField(default=list, db_column='matieres')
+    averages    = models.JSONField(default=list, db_column='resultats')
+    pv_filename = models.CharField(max_length=255, blank=True, db_column='fichier_pv')
+    pv_rows     = models.JSONField(default=list, db_column='lignes_pv')
+    created_at  = models.DateTimeField(auto_now_add=True, db_column='cree_le')
+
+    class Meta:
+        db_table = 'archives'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.stage_name} — {self.year}"

@@ -1,0 +1,1330 @@
+\documentclass[12pt,a4paper]{report}
+
+% ---------------------------------------------------------------
+% Packages
+% ---------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{tocloft}
+
+% ---------------------------------------------------------------
+% Geometry
+% ---------------------------------------------------------------
+\geometry{
+  top=2.5cm, bottom=2.5cm,
+  left=3cm,  right=2.5cm,
+  headheight=15pt
+}
+
+% ---------------------------------------------------------------
+% Colors
+% ---------------------------------------------------------------
+\definecolor{armyblue}{RGB}{0,51,102}
+\definecolor{codetag}{RGB}{40,40,40}
+\definecolor{codebg}{RGB}{248,248,248}
+\definecolor{codeframe}{RGB}{200,200,200}
+
+% ---------------------------------------------------------------
+% Hyperref
+% ---------------------------------------------------------------
+\hypersetup{
+  colorlinks=true,
+  linkcolor=armyblue,
+  urlcolor=armyblue,
+  citecolor=armyblue,
+  pdftitle={Gestion des Examens -- CIT/FAR},
+  pdfauthor={ELKHADIR, DRIOUCHE, MOUAKIL}
+}
+
+% ---------------------------------------------------------------
+% Chapter / Section style
+% ---------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont\LARGE\bfseries\color{armyblue}}
+  {\chaptertitlename\ \thechapter}{12pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{30pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{armyblue}}
+  {\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries}
+  {\thesubsection}{1em}{}
+
+% ---------------------------------------------------------------
+% Header / Footer
+% ---------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{armyblue}{\textsf{\textbf{Gestion des Examens}}}}
+\fancyhead[R]{\small\thepage}
+\fancyfoot[C]{\small\textcolor{gray}{\textit{Centre d'Instruction des Transmissions -- Forces Arm\'ees Royales}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ---------------------------------------------------------------
+% Listings (code SQL)
+% ---------------------------------------------------------------
+\lstdefinestyle{sqlstyle}{
+  language=SQL,
+  basicstyle=\small\ttfamily\color{codetag},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  framesep=5pt,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  breaklines=true,
+  captionpos=b,
+  keywordstyle=\bfseries\color{armyblue},
+  commentstyle=\itshape\color{gray},
+  stringstyle=\color{red!70!black},
+  showstringspaces=false
+}
+\lstset{style=sqlstyle}
+
+% ---------------------------------------------------------------
+% Spacing
+% ---------------------------------------------------------------
+\setstretch{1.15}
+\setlength{\parskip}{6pt}
+
+% ---------------------------------------------------------------
+% Table of contents appearance
+% ---------------------------------------------------------------
+\renewcommand{\cftchapfont}{\bfseries\color{armyblue}}
+\renewcommand{\cftchappagefont}{\bfseries\color{armyblue}}
+
+% ---------------------------------------------------------------
+% Document
+% ---------------------------------------------------------------
+\begin{document}
+
+% ==============================================================
+%  PAGE DE GARDE
+% ==============================================================
+\begin{titlepage}
+  \centering
+  \vspace*{1cm}
+  {\Large\bfseries Royaume du Maroc\\[4pt]
+   Forces Arm\'ees Royales\\[4pt]
+   Centre d'Instruction des Transmissions}
+  \vspace{1.5cm}
+  \rule{\linewidth}{1.5pt}\\[8pt]
+  {\LARGE\bfseries\color{armyblue} Projet de Fin d'\'Etudes}\\[6pt]
+  {\Huge\bfseries Gestion des Examens}\\[6pt]
+  \rule{\linewidth}{1.5pt}
+  \vspace{1.5cm}
+  \begin{tabular}{rl}
+    \textbf{Encadr\'e par :} & SGT CHEF LAASRI \\[6pt]
+    \textbf{R\'ealis\'e par :} & MOHAMED ELKHADIR \\
+                               & MOHAMED DRIOUCHE \\
+                               & HAMZA MOUAKIL
+  \end{tabular}
+  \vfill
+  {\large 2024--2026}
+\end{titlepage}
+
+% ==============================================================
+%  PAGE DE TITRE INTERNE
+% ==============================================================
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{2cm}
+  {\Large Centre d'Instruction des Transmissions}\\[1cm]
+  {\LARGE\bfseries\color{armyblue} Projet de Fin d'\'Etudes}\\[0.5cm]
+  {\Huge\bfseries Gestion des Examens}\\[1.5cm]
+  {\large Pr\'esent\'e par :}\\[0.4cm]
+  {\large\bfseries MOHAMED ELKHADIR, MOHAMED DRIOUCHE, HAMZA MOUAKIL}\\[2cm]
+  {\large 2024--2026}
+\end{center}
+\newpage
+
+% ==============================================================
+%  CITATION
+% ==============================================================
+\thispagestyle{empty}
+\vspace*{\fill}
+\begin{center}
+  \itshape\large
+  \og{}Derri\`ere chaque projet r\'eussi se trouve une \'equipe\\
+  qui a su transformer des d\'efis en opportunit\'es.\fg{}
+\end{center}
+\vspace*{\fill}
+\newpage
+
+% ==============================================================
+%  DEDICACE
+% ==============================================================
+\chapter*{D\'edicace}
+\addcontentsline{toc}{chapter}{D\'edicace}
+
+Nous d\'edions ce travail \`a nos parents, dont le soutien ind\'efectible, les encouragements
+constants et les sacrifices consentis tout au long de notre parcours ont \'et\'e la source
+de notre motivation et de notre persev\'erance.
+
+Nous adressons \'egalement cette d\'edicace \`a nos professeurs et encadrants, dont les
+pr\'ecieux conseils, l'accompagnement bienveillant et l'aide apport\'ee tout au long de la
+r\'ealisation de ce projet ont \'et\'e d\'eterminants pour sa r\'eussite.
+\newpage
+
+% ==============================================================
+%  REMERCIEMENTS
+% ==============================================================
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Nous tenons \`a exprimer notre profonde gratitude \`a Monsieur le Colonel Commandant
+du Centre d'Instruction des Transmissions pour son soutien constant et pour les
+excellentes conditions de formation mises \`a notre disposition tout au long de notre cursus.
+
+Nos remerciements s'adressent \'egalement au Directeur de la Formation, dont le suivi
+attentif et les efforts soutenus ont jalonn\'e notre parcours avec bienveillance et rigueur.
+
+Nous souhaitons exprimer notre sinc\`ere reconnaissance \`a l'ensemble de nos professeurs
+et instructeurs pour la qualit\'e de leurs enseignements, la clart\'e de leurs explications
+et la disponibilit\'e dont ils ont fait preuve \`a notre \'egard durant toute cette formation.
+
+Nos remerciements vont \'egalement \`a l'ensemble de l'encadrement du centre, dont
+l'accompagnement constant et la disponibilit\'e ont grandement facilit\'e la r\'ealisation
+de ce projet.
+
+Enfin, nous remercions chaleureusement nos coll\`egues pour leur coop\'eration exemplaire,
+leur esprit d'\'equipe et leur participation active tout au long de ce travail collectif.
+\newpage
+
+% ==============================================================
+%  RESUME
+% ==============================================================
+\chapter*{R\'esum\'e}
+\addcontentsline{toc}{chapter}{R\'esum\'e}
+
+Ce projet de fin d'\'etudes porte sur la conception et le d\'eveloppement d'une application
+web d\'edi\'ee \`a la gestion des examens au sein des \'etablissements de formation des Forces
+Arm\'ees Royales. L'objectif principal est de num\'eriser et d'am\'eliorer un syst\`eme
+jusqu'ici fond\'e sur des fichiers Excel et des op\'erations manuelles, en proposant une
+plateforme centralis\'ee, efficace et s\'ecuris\'ee.
+
+Le projet s'appuie sur \textbf{MySQL} pour la gestion de la base de donn\'ees relationnelle,
+\textbf{Django (Python)} pour le d\'eveloppement du backend via une API REST, et
+\textbf{React + Vite} pour le frontend, offrant ainsi une solution moderne, modulaire
+et robuste. L'application couvre l'ensemble du processus de gestion des \'evaluations :
+saisie des notes, calcul des moyennes pond\'er\'ees, archivage des r\'esultats, planification
+des examens et suivi individuel par stagiaire.
+
+\bigskip
+\noindent\textbf{Mots-cl\'es :} gestion des examens, application web, Django, React, MySQL,
+MERISE, moyennes pond\'er\'ees, Forces Arm\'ees Royales.
+\newpage
+
+% ==============================================================
+%  ABSTRACT
+% ==============================================================
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This final-year project focuses on the design and development of a web application
+dedicated to managing examinations at the training establishments of the Royal Armed
+Forces of Morocco. The primary goal is to digitize and improve a process previously
+based on Excel spreadsheets and manual operations, by providing a centralized, efficient,
+and secure platform.
+
+The solution leverages \textbf{MySQL} for relational database management, \textbf{Django (Python)}
+for backend development through a REST API, and \textbf{React + Vite} for the frontend,
+delivering a modern, modular, and robust architecture. The application covers the full
+examination management workflow: grade entry, weighted average calculation, result
+archiving, exam scheduling, and individual trainee tracking.
+
+\bigskip
+\noindent\textbf{Keywords:} examination management, web application, Django, React, MySQL,
+MERISE, weighted averages, Royal Armed Forces.
+\newpage
+
+% ==============================================================
+%  TABLE DES MATIERES
+% ==============================================================
+\tableofcontents
+\newpage
+
+% ==============================================================
+%  LISTE DES FIGURES
+% ==============================================================
+\listoffigures
+\addcontentsline{toc}{chapter}{Table des figures}
+\newpage
+
+% ==============================================================
+%  LISTE DES TABLEAUX
+% ==============================================================
+\listoftables
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+\newpage
+
+% ==============================================================
+%  LISTE DES ABREVIATIONS
+% ==============================================================
+\chapter*{Liste des abr\'eviations}
+\addcontentsline{toc}{chapter}{Liste des abr\'eviations}
+
+\begin{tabular}{ll}
+  \textbf{API}   & Application Programming Interface \\
+  \textbf{CIT}   & Centre d'Instruction des Transmissions \\
+  \textbf{CORS}  & Cross-Origin Resource Sharing \\
+  \textbf{CRUD}  & Create, Read, Update, Delete \\
+  \textbf{DRF}   & Django REST Framework \\
+  \textbf{FAR}   & Forces Arm\'ees Royales \\
+  \textbf{HTTP}  & HyperText Transfer Protocol \\
+  \textbf{JSON}  & JavaScript Object Notation \\
+  \textbf{MCC}   & Mod\`ele Conceptuel de Communication \\
+  \textbf{MCD}   & Mod\`ele Conceptuel des Donn\'ees \\
+  \textbf{MCT}   & Mod\`ele Conceptuel des Traitements \\
+  \textbf{MLD}   & Mod\`ele Logique des Donn\'ees \\
+  \textbf{MPD}   & Mod\`ele Physique des Donn\'ees \\
+  \textbf{MVT}   & Mod\`ele-Vue-Template \\
+  \textbf{ORM}   & Object-Relational Mapping \\
+  \textbf{PFE}   & Projet de Fin d'\'Etudes \\
+  \textbf{RBAC}  & Role-Based Access Control \\
+  \textbf{REST}  & Representational State Transfer \\
+  \textbf{SGBD}  & Syst\`eme de Gestion de Base de Donn\'ees \\
+  \textbf{SPA}   & Single Page Application \\
+  \textbf{SQL}   & Structured Query Language \\
+  \textbf{Token} & Jeton d'authentification (DRF Token Auth) \\
+\end{tabular}
+\newpage
+
+% ==============================================================
+%  CHAPITRE 1 -- INTRODUCTION GENERALE
+% ==============================================================
+\chapter{Introduction g\'en\'erale}
+
+Dans le cadre de notre formation au sein du Centre d'Instruction des Transmissions
+des Forces Arm\'ees Royales, nous avons r\'ealis\'e un Projet de Fin d'\'Etudes portant sur
+le d\'eveloppement d'une plateforme web d\'edi\'ee \`a la gestion des examens.
+Ce projet nous a permis de mettre en application les connaissances techniques et
+m\'ethodologiques acquises au cours de notre formation, tout en r\'epondant \`a un besoin
+op\'erationnel concret identifi\'e au sein de l'\'etablissement.
+
+Afin d'am\'eliorer l'organisation et le suivi des \'evaluations des stagiaires, le Centre
+souhaite mettre en place un syst\`eme d'information moderne, capable d'assurer une
+gestion plus efficace et s\'ecuris\'ee des diff\'erentes op\'erations p\'edagogiques.
+La plateforme propos\'ee offre des fonctionnalit\'es adapt\'ees aux diff\'erents utilisateurs
+selon leurs r\^oles et leurs besoins, dans une logique de centralisation et de fiabilit\'e
+des donn\'ees.
+
+\bigskip
+\noindent Le pr\'esent rapport est organis\'e comme suit :
+
+\begin{itemize}[leftmargin=2cm]
+  \item \textbf{Chapitre 2 :} Cahier des charges et analyse des besoins.
+  \item \textbf{Chapitre 3 :} Conception fonctionnelle selon la m\'ethode MERISE.
+  \item \textbf{Chapitre 4 :} Conception technique et environnement de d\'eveloppement.
+  \item \textbf{Chapitre 5 :} R\'ealisation, tests et validation de l'application.
+\end{itemize}
+
+% ==============================================================
+%  CHAPITRE 2 -- CAHIER DES CHARGES
+% ==============================================================
+\chapter{Cahier des charges et sp\'ecifications des besoins}
+
+\section{Pr\'esentation du projet}
+
+\subsection{Objectif}
+
+L'objectif principal de ce projet est de concevoir et de d\'evelopper une application
+web permettant de g\'erer l'ensemble du cycle d'\'evaluation des stagiaires. Cela comprend
+la saisie des notes, le calcul automatique des moyennes pond\'er\'ees, l'archivage des
+r\'esultats et la planification des examens.
+
+Le syst\`eme est accessible via un navigateur web et con\c{c}u selon une architecture
+\emph{Backend API + Frontend SPA}, permettant un d\'eploiement ind\'ependant des deux
+couches applicatives et garantissant une grande flexibilit\'e d'\'evolution.
+
+\subsection{Cible et caract\'eristiques}
+
+\begin{table}[h!]
+\centering
+\caption{Caract\'eristiques g\'en\'erales de la plateforme}
+\begin{tabular}{>{\bfseries}p{3.5cm} p{9cm}}
+\toprule
+Dimension & D\'etail \\
+\midrule
+Public cible   & \'Etablissements militaires. Administrateurs et personnel p\'edagogique. \\
+Type           & Application web responsive, accessible via navigateur. \\
+S\'ecurit\'e  & Authentification par Token DRF, HTTPS, sessions persistantes. \\
+Infrastructure & Backend Django + MySQL\,; frontend Vite (build statique). \\
+Architecture   & API REST (Django REST Framework) + SPA React.js. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Description du contenu}
+
+La plateforme est organis\'ee en plusieurs modules fonctionnels compl\'ementaires :
+
+\begin{description}[leftmargin=3cm, style=nextline]
+  \item[Authentification] Connexion par identifiant et mot de passe, jeton stock\'e en
+    \texttt{localStorage}, et d\'econnexion s\'ecuris\'ee.
+  \item[Tableau de bord] Indicateurs cl\'es de performance (KPI) par cat\'egorie,
+    graphiques (barres et donuts), ainsi qu'un suivi de la dur\'ee des stages avec
+    compte \`a rebours int\'egr\'e.
+  \item[Insertion] S\'election hi\'erarchique (Cat\'egorie $\rightarrow$ Stage $\rightarrow$
+    Sp\'ecialit\'e $\rightarrow$ Brigade), import Excel/CSV, saisie manuelle des notes,
+    ainsi que la gestion des signataires et des dates.
+  \item[Notes] Visualisation des fiches enregistr\'ees, calcul des moyennes pond\'er\'ees
+    par s\'election de fiches et de coefficients, puis sauvegarde des r\'esultats.
+  \item[Stagiaires] Recherche avanc\'ee, filtres d\'ependants, bulletin individuel et
+    classement par moyenne.
+  \item[Archive] Composition d'archives finales (moyennes et proc\`es-verbal import\'e),
+    export Excel multi-feuilles.
+  \item[Calendrier] Programmation des examens, vue mensuelle, compte \`a rebours et
+    notifications pr\'eventives.
+  \item[Param\`etres] Gestion du compte administrateur, bascule th\`eme clair/sombre et
+    d\'econnexion.
+\end{description}
+
+\subsection{\'Etude de l'existant}
+
+Avant d'entreprendre le d\'eveloppement, une analyse comparative des solutions existantes
+a \'et\'e men\'ee. Le tableau suivant synth\'etise les r\'esultats de cette \'etude et met en
+\'evidence les lacunes des outils actuellement employ\'es.
+
+\begin{table}[h!]
+\centering
+\caption{Comparaison des solutions existantes}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Crit\`ere} & \textbf{Excel} & \textbf{Notre projet} \\
+\hline
+Hi\'erarchie militaire d\'edi\'ee        & Non    & Oui \\
+\hline
+Import Excel/CSV automatis\'e          & Non    & Oui \\
+\hline
+Calcul des moyennes pond\'er\'ees      & Manuel & Oui \\
+\hline
+Archivage avec PV int\'egr\'e          & Non    & Oui \\
+\hline
+Bulletin individuel et classement      & Non    & Oui \\
+\hline
+Calendrier avec compte \`a rebours     & Non    & Oui \\
+\hline
+Interface centralis\'ee administrateur & Non    & Oui \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Limites du syst\`eme actuel}
+
+L'analyse du syst\`eme existant a permis de relever plusieurs dysfonctionnements majeurs
+qui justifient la mise en place d'une solution num\'erique :
+
+\begin{itemize}
+  \item Les calculs manuels des moyennes dans Excel constituent une source fr\'equente
+    d'erreurs et de pertes de temps.
+  \item L'absence de suivi en temps r\'eel de l'avancement des stagiaires nuit \`a la
+    r\'eactivit\'e de l'encadrement.
+  \item Les co\^uts logistiques li\'es \`a l'impression et \`a la manutention des documents
+    sont \'elev\'es et difficilement justifiables.
+  \item Aucun outil centralis\'e ne permet de g\'en\'erer des statistiques et des indicateurs
+    de performance.
+  \item La structure hi\'erarchique propre aux \'etablissements militaires (cat\'egorie,
+    stage, sp\'ecialit\'e, brigade) n'est prise en charge par aucune solution existante.
+\end{itemize}
+
+\section{Besoins non fonctionnels}
+
+\begin{table}[h!]
+\centering
+\caption{Exigences non fonctionnelles}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|p{3.5cm}|p{9cm}|}
+\hline
+\textbf{Exigence} & \textbf{Description} \\
+\hline
+S\'ecurit\'e     & Acc\`es s\'ecuris\'e par authentification, protection des donn\'ees
+                   utilisateurs et gestion des permissions selon les r\^oles. \\
+\hline
+Performance      & Chargement rapide des pages et traitement efficace des donn\'ees
+                   m\^eme avec un grand nombre d'utilisateurs. \\
+\hline
+Fiabilit\'e     & Conservation des donn\'ees dans une base MySQL avec possibilit\'e
+                   de sauvegarde et de restauration. \\
+\hline
+Maintenabilit\'e & Structure du projet organis\'ee afin de faciliter les modifications
+                   et les mises \`a jour futures. \\
+\hline
+Compatibilit\'e  & Application accessible depuis diff\'erents navigateurs et adapt\'ee
+                   aux ordinateurs ainsi qu'aux t\'el\'ephones. \\
+\hline
+Ergonomie        & Interface simple, claire et facile \`a utiliser pour tous les
+                   utilisateurs de la plateforme. \\
+\hline
+\'Evolutivit\'e  & Possibilit\'e d'ajouter de nouvelles fonctionnalit\'es sans modifier
+                   l'architecture principale. \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{M\'ethodologie de gestion de projet}
+
+Le projet a \'et\'e d\'evelopp\'e selon une approche \textbf{it\'erative et incr\'ementale},
+avec livraison de fonctionnalit\'es compl\`etes \`a chaque it\'eration hebdomadaire.
+Cette m\'ethodologie a permis d'int\'egrer les retours de l'encadrement au fil de
+l'avancement et d'ajuster les priorit\'es de d\'eveloppement en cons\'equence.
+
+Les principales \'etapes du projet ont \'et\'e les suivantes :
+
+\begin{enumerate}
+  \item Analyse des besoins et \'etude de l'existant \hfill (Semaines~1--2)
+  \item Conception MERISE (MCC, MCD, MCT) \hfill (Semaines~3--4)
+  \item Mod\'elisation de la base de donn\'ees \hfill (Semaine~5)
+  \item D\'eveloppement Backend (Django + DRF) \hfill (Semaines~6--10)
+  \item D\'eveloppement Frontend (React + Vite) \hfill (Semaines~8--12)
+  \item Tests, validation et r\'edaction du rapport \hfill (Semaines~13--14)
+\end{enumerate}
+
+\section{Backlog produit}
+
+\begin{longtable}{|p{4cm}|p{9cm}|c|}
+\caption{Backlog produit} \\
+\hline
+\textbf{Module} & \textbf{Fonctionnalit\'e} & \textbf{Priorit\'e} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Module} & \textbf{Fonctionnalit\'e} & \textbf{Priorit\'e} \\
+\hline
+\endhead
+Authentification   & Connexion et d\'econnexion des utilisateurs          & Haute   \\ \hline
+Tableau de bord    & Affichage des statistiques et graphiques              & Haute   \\ \hline
+Gestion des stages & Gestion des cat\'egories, stages et brigades          & Haute   \\ \hline
+Gestion des notes  & Importation des notes par fichier Excel/CSV           & Haute   \\ \hline
+Gestion des notes  & Saisie manuelle des notes et informations             & Haute   \\ \hline
+R\'esultats        & Consultation des fiches et des r\'esultats            & Moyenne \\ \hline
+R\'esultats        & Calcul automatique des moyennes pond\'er\'ees         & Haute   \\ \hline
+R\'esultats        & Enregistrement des moyennes calcul\'ees               & Haute   \\ \hline
+Stagiaires         & Recherche, classement et bulletin individuel          & Moyenne \\ \hline
+Archivage          & Cr\'eation et sauvegarde des archives                 & Haute   \\ \hline
+Archivage          & Exportation des donn\'ees en format Excel             & Moyenne \\ \hline
+Calendrier         & Planification des examens                             & Moyenne \\ \hline
+Calendrier         & Affichage du compte \`a rebours des examens           & Moyenne \\ \hline
+Stages             & Gestion du suivi des stages                           & Moyenne \\ \hline
+Param\`etres       & Gestion du compte administrateur et du th\`eme       & Moyenne \\ \hline
+\end{longtable}
+
+\section{Conclusion}
+
+Ce chapitre a permis de d\'efinir avec pr\'ecision les besoins du projet et le cadre
+fonctionnel du syst\`eme \`a r\'ealiser. L'analyse approfondie du syst\`eme existant a
+mis en \'evidence ses limites et a confirm\'e l'importance d'une solution num\'erique
+adapt\'ee. Les besoins fonctionnels et non fonctionnels ainsi d\'efinis constituent la
+base solide sur laquelle s'appuie la conception et le d\'eveloppement de l'application.
+
+% ==============================================================
+%  CHAPITRE 3 -- CONCEPTION FONCTIONNELLE
+% ==============================================================
+\chapter{Conception fonctionnelle}
+
+\section{Introduction}
+
+Ce chapitre pr\'esente la mod\'elisation des diff\'erents besoins identifi\'es pr\'ec\'edemment
+\`a l'aide de la m\'ethode \textbf{MERISE}. Cette m\'ethode d'analyse et de conception
+syst\'emique permet de repr\'esenter de fa\c{c}on structur\'ee les donn\'ees et les traitements
+du syst\`eme, en distinguant clairement les niveaux conceptuel, logique et physique.
+Elle constitue un outil de r\'ef\'erence reconnu dans les projets informatiques de grande
+envergure et s'av\`ere particuli\`erement adapt\'ee \`a la rigueur requise dans un contexte
+militaire.
+
+\section{Mod\'elisation MERISE}
+
+\subsection{Acteurs}
+
+Trois acteurs principaux interagissent avec le syst\`eme :
+
+\begin{description}[leftmargin=3.5cm, style=nextline]
+  \item[Administrateur] Il dispose d'un acc\`es complet \`a la plateforme et peut
+    g\'erer les stages, les notes, les archives et le calendrier des examens.
+  \item[Stagiaire (entit\'e passive)] Il est repr\'esent\'e en base de donn\'ees par son
+    matricule, son pr\'enom, son nom, son grade et son unit\'e. Ses notes sont
+    import\'ees depuis des listes au format Excel ou CSV.
+  \item[Syst\`eme] Il assure le calcul automatique des moyennes pond\'er\'ees et des
+    classements, g\`ere les comptes \`a rebours et peuple automatiquement les tables
+    de r\'ef\'erence lors de la sauvegarde d'une fiche de notes.
+\end{description}
+
+\subsection{Mod\`ele Conceptuel de Communication (MCC)}
+
+Le Mod\`ele Conceptuel de Communication permet d'identifier et de formaliser les
+\'echanges d'informations entre les diff\'erents acteurs du syst\`eme. Il constitue la
+premi\`ere \'etape de la mod\'elisation MERISE et offre une vision globale des flux
+de donn\'ees.
+
+\begin{table}[h!]
+\centering
+\caption{Flux du Mod\`ele Conceptuel de Communication}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|c|c|c|p{7cm}|}
+\hline
+\textbf{Flux} & \textbf{\'Emetteur} & \textbf{R\'ecepteur} & \textbf{Description} \\
+\hline
+F1  & Admin   & Syst\`eme & Cr\'eation et suppression des stages, sp\'ecialit\'es et brigades \\ \hline
+F2  & Admin   & Syst\`eme & Importation d'un fichier Excel/CSV contenant les notes \\ \hline
+F3  & Admin   & Syst\`eme & Saisie et modification des notes des stagiaires \\ \hline
+F4  & Syst\`eme & Admin   & Confirmation d'enregistrement et affichage des donn\'ees \\ \hline
+F5  & Admin   & Syst\`eme & Calcul des moyennes pond\'er\'ees \\ \hline
+F6  & Syst\`eme & Admin   & Affichage des moyennes calcul\'ees \\ \hline
+F7  & Admin   & Syst\`eme & Sauvegarde des moyennes dans la base de donn\'ees \\ \hline
+F8  & Admin   & Syst\`eme & Cr\'eation et archivage des r\'esultats des stages \\ \hline
+F9  & Admin   & Syst\`eme & Planification des examens dans le calendrier \\ \hline
+F10 & Syst\`eme & Admin   & Notification des examens \`a venir \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Mod\`ele Conceptuel des Donn\'ees (MCD)}
+
+Le Mod\`ele Conceptuel des Donn\'ees est un sch\'ema de repr\'esentation de la structure
+du syst\`eme d'information, \'elabor\'e en amont de la cr\'eation de la base de donn\'ees.
+Il permet d'identifier les entit\'es du domaine, leurs attributs respectifs ainsi que
+les relations qui les unissent, sans se pr\'eoccuper des contraintes techniques
+d'impl\'ementation.
+
+\begin{figure}[h!]
+  \centering
+  % \includegraphics[width=0.9\textwidth]{MCD.png}
+  \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}
+    \textit{[Ins\'erer ici le diagramme MCD -- fichier~: MCD.png]}
+    \vspace{1.5cm}}}
+  \caption{Mod\`ele Conceptuel des Donn\'ees (MCD)}
+  \label{fig:mcd}
+\end{figure}
+
+\subsection{Mod\`ele Conceptuel des Traitements (MCT)}
+
+Le Mod\`ele Conceptuel des Traitements d\'ecrit le comportement dynamique du syst\`eme
+en formalisant les op\'erations r\'ealis\'ees en r\'eponse \`a des \'ev\'enements d\'eclencheurs.
+Deux op\'erations principales ont \'et\'e mod\'elis\'ees.
+
+\bigskip
+\noindent\textbf{Op\'eration 1 : Saisie des notes}
+
+\begin{itemize}
+  \item \textit{\'Ev\'enement d\'eclencheur :} Import d'une fiche Excel/CSV ou saisie
+    manuelle par l'administrateur.
+  \item \textit{Traitement :} Cr\'eation d'un enregistrement dans la table \texttt{fiches}
+    et des lignes associ\'ees dans la table \texttt{notes}. Le syst\`eme peuple
+    automatiquement les entit\'es de r\'ef\'erence (Stagiaire, Mati\`ere, Brigade, Promotion)
+    \`a partir du matricule.
+  \item \textit{R\'esultat :} La fiche est enregistr\'ee en base et les donn\'ees sont
+    disponibles pour le calcul des moyennes.
+\end{itemize}
+
+\bigskip
+\noindent\textbf{Op\'eration 2 : Calcul des moyennes}
+
+\begin{itemize}
+  \item \textit{\'Ev\'enements d\'eclencheurs :} S\'election d'un ensemble de fiches par
+    l'administrateur ET validation des coefficients correspondants.
+  \item \textit{Traitement :} Calcul de la moyenne pond\'er\'ee selon la formule~:
+    \[
+      \bar{m} = \frac{\displaystyle\sum_{i} n_i \cdot c_i}{\displaystyle\sum_{i} c_i}
+    \]
+  \item \textit{R\'esultat :} Le tableau des moyennes est affich\'e et peut \^etre
+    enregistr\'e dans la table \texttt{moyennes}.
+\end{itemize}
+
+\subsection{Structure des entit\'es principales}
+
+Le syst\`eme repose sur les entit\'es suivantes, dont les relations sont repr\'esent\'ees
+dans le MCD~:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|p{4cm}|p{10cm}|}
+\hline
+\textbf{Table} & \textbf{Description} \\
+\hline
+\texttt{stages}     & Stage du catalogue li\'e \`a une cat\'egorie avec ses sp\'ecialit\'es et brigades. \\ \hline
+\texttt{fiches}     & Fiche de notes saisie pour une session donn\'ee, regroupant la cat\'egorie, le stage, la sp\'ecialit\'e, la brigade, la mati\`ere et le coefficient. \\ \hline
+\texttt{notes}      & Note individuelle d'un stagiaire dans une fiche d'insertion donn\'ee. \\ \hline
+\texttt{moyennes}   & Moyenne calcul\'ee et sauvegard\'ee \`a partir d'une s\'election de fiches. \\ \hline
+\texttt{archives}   & Archive finale regroupant le nom du stage, l'ann\'ee, les moyennes et le proc\`es-verbal. \\ \hline
+\texttt{examens}    & Examen programm\'e dans le module calendrier. \\ \hline
+\texttt{stagiaires} & \'Etudiant militaire identifi\'e par un matricule unique avec ses donn\'ees personnelles (nom, pr\'enom, grade, unit\'e). \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Mod\`ele Logique des Donn\'ees (MLD)}
+
+Le passage du MCD au MLD consiste \`a transformer les entit\'es en tables relationnelles
+et les associations en cl\'es \'etrang\`eres, en respectant les r\`egles de normalisation
+de la m\'ethode MERISE. La structure relationnelle adopt\'ee est la suivante~:
+
+\begin{itemize}
+  \item \textbf{UTILISATEURS} (\underline{id\_user}, nom, prenom, username, mot\_de\_passe, role)
+  \item \textbf{STAGIAIRES} (\underline{id\_stagiaire}, matricule, nom, prenom, grade, unite, categorie, \#id\_promotion)
+  \item \textbf{PROMOTIONS} (\underline{id\_promotion}, nom\_promotion, categorie, annee\_scolaire)
+  \item \textbf{STAGES} (\underline{id\_stage}, nom\_stage, categorie, nombre\_stagiaires, duree\_semaines, date\_debut, specialites)
+  \item \textbf{FICHES} (\underline{id\_fiche}, categorie, nom\_stage, specialite, brigade, matiere, coeff, date\_test, enregistre\_le)
+  \item \textbf{NOTES} (\underline{id\_note}, note, \#id\_fiche, \#id\_stagiaire)
+  \item \textbf{MOYENNES} (\underline{id\_moyenne}, libelle, categorie, stage, brigade, matieres, resultats, enregistre\_le)
+  \item \textbf{ARCHIVES} (\underline{id\_archive}, nom\_stage, annee, matieres, resultats, fichier\_pv, lignes\_pv, cree\_le)
+  \item \textbf{EXAMENS} (\underline{id\_examen}, titre, date\_examen, date\_fin, type\_examen, categorie, stage, specialite, brigade, matiere, lieu)
+\end{itemize}
+
+\subsection{Mod\`ele Logique des Traitements (MLT)}
+
+Le Mod\`ele Logique des Traitements d\'ecrit, \`a un niveau plus d\'etaill\'e, la logique
+de traitement mise en \oe{}uvre pour chaque op\'eration fonctionnelle identifi\'ee.
+
+\bigskip
+\noindent\textbf{ULT~01~: Gestion de l'authentification} --- V\'erifie l'identit\'e de
+l'utilisateur via ses identifiants, g\'en\`ere un jeton Token DRF et redirige vers
+l'espace de travail correspondant aux permissions accord\'ees.
+
+\bigskip
+\noindent\textbf{ULT~02~: Saisie et enregistrement des notes} --- Enregistre la fiche
+dans la table \texttt{fiches} et peuple automatiquement les entit\'es de r\'ef\'erence
+(Stagiaire par matricule, Mati\`ere, Brigade, Promotion) lors de la sauvegarde,
+assurant ainsi la coh\'erence des donn\'ees.
+
+\bigskip
+\noindent\textbf{ULT~03~: Calcul des moyennes pond\'er\'ees} --- L'administrateur
+s\'electionne les fiches souhait\'ees et ajuste les coefficients associ\'es. Le syst\`eme
+calcule la formule $\bar{m} = \sum(n_i \cdot c_i) / \sum(c_i)$ et enregistre les
+r\'esultats dans la table \texttt{moyennes} en mettant \`a jour les classements en
+cons\'equence.
+
+\section{Conclusion}
+
+Ce chapitre a permis de d\'efinir la structure statique du syst\`eme \`a travers les
+mod\`eles MERISE (MCC, MCD, MLD) et d'en d\'ecrire le comportement dynamique au
+travers des mod\`eles de traitements (MCT, MLT). Cette mod\'elisation rigoureuse
+constitue un socle solide sur lequel s'appuie la phase de conception technique et de
+d\'eveloppement pr\'esent\'ee dans le chapitre suivant.
+
+% ==============================================================
+%  CHAPITRE 4 -- CONCEPTION TECHNIQUE
+% ==============================================================
+\chapter{Conception technique}
+
+\section{Introduction}
+
+Ce chapitre pr\'esente l'environnement de travail ainsi que les technologies retenues
+pour la r\'ealisation du projet. Nous y justifions les choix technologiques op\'er\'es et
+d\'ecrivons l'architecture logicielle adopt\'ee, en explicitant le r\^ole de chaque composant
+au sein de la solution globale.
+
+\section{Langages et frameworks}
+
+\subsection{Langages utilis\'es}
+
+\begin{itemize}
+  \item \textbf{Python~3.x} : Langage principal pour la logique m\'etier c\^ot\'e serveur,
+    appr\'eci\'e pour sa lisibilit\'e, sa richesse en biblioth\`eques et son int\'egration
+    native avec Django.
+  \item \textbf{JavaScript (ES6+)} : Utilis\'e conjointement avec React pour cr\'eer
+    une interface utilisateur dynamique et r\'eactive.
+  \item \textbf{HTML5 / CSS3} : Pour la structure s\'emantique et la mise en forme
+    visuelle des composants de l'interface.
+  \item \textbf{SQL (MySQL)} : Pour la d\'efinition et la manipulation des donn\'ees
+    relationnelles au sein du syst\`eme de gestion de base de donn\'ees.
+\end{itemize}
+
+\subsection{Frameworks et biblioth\`eques}
+
+\begin{enumerate}
+  \item \textbf{Django + Django REST Framework (Backend)} : Framework Python de
+    haut niveau, retenu pour sa s\'ecurit\'e int\'egr\'ee, son ORM puissant facilitant
+    les interactions avec la base de donn\'ees, et sa facilit\'e de construction
+    d'API REST robustes et \'evolutives.
+  \item \textbf{React + Vite (Frontend)} : React permet de concevoir des interfaces
+    fond\'ees sur des composants r\'eutilisables et maintenables, tandis que Vite
+    fournit un environnement de d\'eveloppement ultra-rapide gr\^ace au pr\'e-bundling
+    des modules.
+\end{enumerate}
+
+\section{Architecture de l'application}
+
+Django suit le mod\`ele \textbf{MVT} (Mod\`ele-Vue-Template). Dans notre architecture
+d\'ecopl\'ee, Django joue exclusivement le r\^ole de serveur d'API, tandis que React
+g\`ere int\'egralement la pr\'esentation c\^ot\'e client.
+
+Le flux de donn\'ees de l'application suit le chemin suivant~:
+
+\medskip
+\noindent\texttt{Navigateur $\to$ React (Vite) $\to$ api.js (Token) $\to$ Django (urls.py) $\to$ ViewSet $\to$ Serializer $\to$ ORM $\to$ MySQL}
+
+\section{Description des fonctionnalit\'es}
+
+\subsection{Espace Administrateur}
+
+L'interface administrateur centralise l'ensemble des op\'erations de gestion et offre
+les modules suivants~:
+
+\begin{itemize}
+  \item \textbf{Tableau de bord} : KPI par cat\'egorie, graphiques analytiques et
+    suivi de la dur\'ee des stages avec compte \`a rebours dynamique.
+  \item \textbf{Insertion} : S\'election hi\'erarchique des param\`etres, import au format
+    Excel/CSV et saisie manuelle des notes au clavier.
+  \item \textbf{Notes \& Moyennes} : Consultation des fiches enregistr\'ees, calcul
+    des moyennes pond\'er\'ees par s\'election de fiches et de coefficients, puis
+    sauvegarde des r\'esultats.
+  \item \textbf{Stagiaires} : Recherche multicrit\`ere, filtres d\'ependants, g\'en\'eration
+    du bulletin individuel et classement par moyenne.
+  \item \textbf{Archive} : Composition d'archives finales int\'egrant le proc\`es-verbal,
+    avec export Excel multi-feuilles.
+  \item \textbf{Calendrier} : Planification des examens, vue mensuelle et notifications
+    pr\'eventives \`a sept jours.
+\end{itemize}
+
+\subsection{La base de donn\'ees (Backend)}
+
+Le SGBD utilis\'e est \textbf{MySQL} (encodage \texttt{utf8mb4\_unicode\_ci}). La
+d\'efinition des tables s'effectue via les \emph{migrations} Django, garantissant un
+versionnage efficace et s\'ecuris\'e de la structure des donn\'ees tout au long du cycle
+de vie de l'application.
+
+\section{S\'ecurit\'e du syst\`eme}
+
+\subsection{Contr\^ole d'acc\`es et authentification}
+
+\begin{itemize}
+  \item \textbf{Token DRF} : Chaque requ\^ete \'emise par le frontend React est accompagn\'ee
+    d'un jeton num\'erique, permettant au serveur Django d'identifier et d'authentifier
+    l'utilisateur de mani\`ere s\'ecuris\'ee.
+  \item \textbf{Permissions} : La politique \texttt{IsAuthenticated} est appliqu\'ee
+    sur l'ensemble des points d'acc\`es de l'API. Le champ auto-incr\'ement\'e est
+    d\'efini via \texttt{DEFAULT\_AUTO\_FIELD = BigAutoField}.
+\end{itemize}
+
+\subsection{Protection contre les cyberattaques}
+
+\begin{itemize}
+  \item \textbf{CORS} : Les appels API sont strictement restreints aux origines
+    autoris\'ees, \`a savoir le frontend React d\'eploy\'e.
+  \item \textbf{Injection SQL} : L'ORM Django g\'en\`ere des requ\^etes param\'etr\'ees,
+    \'eliminant tout risque d'injection SQL.
+  \item \textbf{Mots de passe} : Hach\'es avec l'algorithme PBKDF2 (SHA-256). Aucun
+    mot de passe n'est jamais stock\'e en clair dans la base de donn\'ees.
+\end{itemize}
+
+\section{Outils de d\'eveloppement}
+
+\begin{itemize}
+  \item \textbf{Visual Studio Code} : \'Editeur de code principal, configur\'e avec
+    les extensions Python et ESLint.
+  \item \textbf{Django REST Framework (DRF)} : Construction et exposition de l'API REST.
+  \item \textbf{Git / GitHub} : Versionnage du code source et collaboration entre
+    les membres de l'\'equipe.
+  \item \textbf{Node.js \& NPM} : Environnement d'ex\'ecution et gestionnaire de
+    paquets pour Vite et React.
+  \item \textbf{MySQL Workbench} : Interface graphique pour la gestion et la
+    visualisation de la base de donn\'ees.
+  \item \textbf{Overleaf (LaTeX)} : Outil de r\'edaction technique utilis\'e pour la
+    r\'edaction du pr\'esent rapport.
+\end{itemize}
+
+\section{Mod\`ele Physique des Donn\'ees (MPD)}
+
+\begin{table}[h!]
+\centering
+\caption{Dictionnaire des donn\'ees technique}
+\begin{tabular}{llll}
+\toprule
+\textbf{Table} & \textbf{Attribut} & \textbf{Type MySQL} & \textbf{Description} \\
+\midrule
+\texttt{utilisateurs} & id\_user       & INT (PK)     & Identifiant unique auto-incr\'ement\'e \\
+\texttt{utilisateurs} & username       & VARCHAR(50)  & Identifiant de connexion (unique) \\
+\texttt{stagiaires}   & grade          & VARCHAR(30)  & Grade militaire du stagiaire \\
+\texttt{notes}        & note           & DECIMAL(4,2) & Note (ex.~: 18.50) \\
+\texttt{examens}      & date\_examen   & DATE         & Date de d\'ebut de l'examen \\
+\texttt{archives}     & lignes\_pv     & JSON         & Contenu du Proc\`es-Verbal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Extrait du script de cr\'eation (MPD)}
+
+\begin{lstlisting}[language=SQL,
+  caption={Cr\'eation de la table \texttt{notes} sous MySQL},
+  label={lst:notes}]
+CREATE TABLE notes (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    note         DECIMAL(4,2),
+    id_fiche     INT NOT NULL,
+    id_stagiaire INT NOT NULL,
+    CONSTRAINT fk_note_fiche
+        FOREIGN KEY (id_fiche)
+        REFERENCES fiches(id),
+    CONSTRAINT fk_note_stagiaire
+        FOREIGN KEY (id_stagiaire)
+        REFERENCES stagiaires(id_stagiaire)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+\end{lstlisting}
+
+\section{Conclusion}
+
+Ce chapitre a permis de justifier les choix technologiques retenus et de d\'ecrire
+l'architecture logicielle de la solution. L'utilisation du couple \textbf{Django / MySQL}
+offre la robustesse, la s\'ecurit\'e et la maintenabilit\'e n\'ecessaires \`a la gestion
+de donn\'ees sensibles dans un contexte militaire. Le chapitre suivant est consacr\'e
+\`a la r\'ealisation concr\`ete et aux tests de validation de l'application.
+
+% ==============================================================
+%  CHAPITRE 5 -- REALISATION ET TESTS
+% ==============================================================
+\chapter{R\'ealisation et tests}
+
+\section{Introduction}
+
+Apr\`es avoir d\'etaill\'e les phases de conception fonctionnelle et technique, ce chapitre
+pr\'esente la solution effectivement r\'ealis\'ee. Il d\'ecrit les interfaces utilisateurs
+finales, les fonctionnalit\'es impl\'ement\'ees, ainsi que la strat\'egie de test adopt\'ee
+pour valider le bon fonctionnement de l'ensemble du syst\`eme.
+
+\section{Interfaces utilisateurs et fonctionnalit\'es}
+
+\subsection{Authentification}
+
+L'acc\`es \`a la plateforme est s\'ecuris\'e par une page de connexion unique. Le syst\`eme
+identifie l'utilisateur au moyen de ses identifiants et le redirige vers son espace
+de travail sp\'ecifique, en fonction des permissions Django qui lui sont attribu\'ees.
+Le jeton d'authentification g\'en\'er\'e est persist\'e c\^ot\'e client afin de maintenir
+la session active lors des rechargements de page.
+
+\begin{figure}[h!]
+  \centering
+  \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}
+    \textit{[Capture d'\'ecran~: Page de connexion -- saisie des identifiants]}
+    \vspace{1.5cm}}}
+  \caption{Interface d'authentification}
+\end{figure}
+
+\subsection{Tableau de bord}
+
+Le tableau de bord offre \`a l'administrateur une vue synth\'etique et en temps r\'eel
+de l'activit\'e p\'edagogique du centre. Les indicateurs cl\'es de performance (KPI)
+sont pr\'esent\'es par cat\'egorie, accompagn\'es de graphiques analytiques (barres et
+donuts) et d'un suivi de la dur\'ee des stages en cours avec compte \`a rebours.
+
+\begin{figure}[h!]
+  \centering
+  \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}
+    \textit{[Capture d'\'ecran~: Vue d'ensemble -- KPI, graphiques, dur\'ee des stages]}
+    \vspace{1.5cm}}}
+  \caption{Tableau de bord administrateur}
+\end{figure}
+
+\subsection{Saisie des notes}
+
+Le module d'insertion guide l'administrateur \`a travers un workflow structur\'e en
+quatre \'etapes successives, d\'ecrites dans le tableau ci-dessous.
+
+\begin{table}[h!]
+\centering
+\caption{Workflow de saisie des notes}
+\begin{tabular}{>{\bfseries}cp{11cm}}
+\toprule
+\'Etape & Description \\
+\midrule
+1 & S\'election hi\'erarchique~: Cat\'egorie $\to$ Stage $\to$ Sp\'ecialit\'e $\to$ Brigade. \\
+2 & Saisie de la mati\`ere concern\'ee et de son coefficient (valeur par d\'efaut~: 1). \\
+3 & Import d'une liste au format Excel (\texttt{.xlsx}) ou CSV via SheetJS, avec
+    d\'etection automatique des colonnes. \\
+4 & Saisie des notes au clavier (touche \textbf{Entr\'ee} pour passer au stagiaire
+    suivant), renseignement des dates, des signataires, puis enregistrement final. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+  \centering
+  \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}
+    \textit{[Capture d'\'ecran~: Insertion -- S\'election hi\'erarchique et saisie des notes]}
+    \vspace{1.5cm}}}
+  \caption{Module de saisie des notes}
+\end{figure}
+
+\subsection{Calcul des moyennes}
+
+Le module de calcul des moyennes permet \`a l'administrateur de s\'electionner les fiches
+souhait\'ees et d'ajuster librement les coefficients associ\'es \`a chaque mati\`ere.
+Le syst\`eme applique alors la formule de la moyenne pond\'er\'ee suivante~:
+
+\[
+  \bar{m} = \frac{\displaystyle\sum_{i} n_i \cdot c_i}{\displaystyle\sum_{i} c_i}
+\]
+
+o\`u $n_i$ repr\'esente la note de la mati\`ere~$i$ et $c_i$ son coefficient.
+Les valeurs manquantes sont exclues du calcul. Le r\'esultat est arrondi \`a deux
+d\'ecimales et peut \^etre sauvegard\'e pour consultation ult\'erieure.
+
+\begin{figure}[h!]
+  \centering
+  \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}
+    \textit{[Capture d'\'ecran~: S\'election des fiches, ajustement des coefficients,
+    r\'esultats]}
+    \vspace{1.5cm}}}
+  \caption{Module de calcul des moyennes pond\'er\'ees}
+\end{figure}
+
+\subsection{Stagiaires et bulletins}
+
+Le module de gestion des stagiaires propose une interface de recherche multicrit\`ere
+avec des filtres d\'ependants (cat\'egorie, stage, sp\'ecialit\'e). Chaque stagiaire
+dispose d'un bulletin individuel synth\'etisant l'ensemble de ses r\'esultats, ainsi
+que son classement au sein de sa promotion, calcul\'e automatiquement \`a partir des
+moyennes sauvegard\'ees.
+
+\begin{figure}[h!]
+  \centering
+  \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}
+    \textit{[Capture d'\'ecran~: Recherche, filtres et tableau avec moyennes et classement]}
+    \vspace{1.5cm}}}
+  \caption{Gestion des stagiaires et bulletins individuels}
+\end{figure}
+
+\subsection{Archive}
+
+Le module d'archivage permet de composer des archives finales regroupant les r\'esultats
+d'un stage donn\'e pour une ann\'ee acad\'emique. Chaque archive int\`egre les moyennes
+calcul\'ees et le proc\`es-verbal import\'e, et peut \^etre export\'ee sous forme de
+classeur Excel multi-feuilles pour conservation et transmission officielles.
+
+\begin{figure}[h!]
+  \centering
+  \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}
+    \textit{[Capture d'\'ecran~: Cr\'eation d'une archive (stage + ann\'ee + moyennes + PV)]}
+    \vspace{1.5cm}}}
+  \caption{Module de gestion des archives}
+\end{figure}
+
+\subsection{Calendrier}
+
+Le module calendrier offre une vue mensuelle de l'ensemble des examens programm\'es
+au sein du centre. L'administrateur peut planifier de nouveaux examens (avec gestion
+des types et des p\'eriodes multi-jours), et un compte \`a rebours est affich\'e pour
+chaque \'ev\'enement imminent. Un bandeau de notification appara\^it automatiquement
+sept jours avant la date pr\'evue.
+
+\begin{figure}[h!]
+  \centering
+  \fbox{\parbox{0.85\textwidth}{\centering\vspace{1.5cm}
+    \textit{[Capture d'\'ecran~: Vue mensuelle des examens programm\'es avec compte \`a
+    rebours]}
+    \vspace{1.5cm}}}
+  \caption{Module calendrier des examens}
+\end{figure}
+
+\section{Tests et validation}
+
+\subsection{Strat\'egie de test}
+
+La strat\'egie de test mise en place couvre trois niveaux compl\'ementaires, permettant
+de valider le syst\`eme \`a diff\'erentes granularit\'es~:
+
+\begin{itemize}
+  \item \textbf{Tests unitaires} : V\'erification isol\'ee des fonctions c\^ot\'e Django,
+    notamment le calcul des moyennes pond\'er\'ees et la validation des donn\'ees de formulaire.
+  \item \textbf{Tests d'int\'egration} : Validation des \'echanges entre le frontend React
+    et l'API Django, en v\'erifiant la coh\'erence des donn\'ees transmises et re\c{c}ues.
+  \item \textbf{Tests fonctionnels} : Validation des sc\'enarios utilisateurs complets
+    tels que d\'efinis dans le cahier des charges, en simulant le comportement r\'eel
+    de l'administrateur.
+\end{itemize}
+
+\subsection{Tableau des cas de test}
+
+\begin{table}[h!]
+\centering
+\caption{Cas de test fonctionnels}
+\begin{tabular}{clllc}
+\toprule
+\textbf{N\textdegree} & \textbf{Cas de test} & \textbf{Donn\'ees d'entr\'ee} &
+\textbf{R\'esultat attendu} & \textbf{Statut} \\
+\midrule
+TC01 & Connexion valide       & Identifiant + mdp corrects    & Redirection dashboard          & \textcolor{green!60!black}{\textbf{OK}} \\
+TC02 & Connexion invalide     & Identifiant inconnu           & Message d'erreur               & \textcolor{green!60!black}{\textbf{OK}} \\
+TC03 & Import Excel           & Fichier \texttt{.xlsx} valide & Tableau des notes affich\'e    & \textcolor{green!60!black}{\textbf{OK}} \\
+TC04 & Calcul de moyenne      & 3 fiches s\'electionn\'ees    & Tableau des moyennes           & \textcolor{green!60!black}{\textbf{OK}} \\
+TC05 & Sauvegarde archive     & Stage + ann\'ee + PV          & Archive cr\'e\'ee en base      & \textcolor{green!60!black}{\textbf{OK}} \\
+TC06 & Acc\`es non autoris\'e & Token invalide                & Erreur 401                     & \textcolor{green!60!black}{\textbf{OK}} \\
+TC07 & Export Excel           & Session active administrateur & Fichier \texttt{.xlsx} t\'el\'echarg\'e & \textcolor{green!60!black}{\textbf{OK}} \\
+TC08 & Notif. calendrier      & Examen dans 5 jours           & Bandeau J-5 affich\'e          & \textcolor{green!60!black}{\textbf{OK}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{R\'esultats des tests}
+
+L'ensemble des cas de test d\'efinis a \'et\'e ex\'ecut\'e avec succ\`es. Les fonctionnalit\'es
+principales --- authentification, saisie des notes, calcul des moyennes, g\'en\'eration
+d'archives et planification des examens --- fonctionnent conform\'ement aux sp\'ecifications
+du cahier des charges. Le contr\^ole d'acc\`es par token a \'et\'e valid\'e pour le profil
+administrateur, confirmant la robustesse du m\'ecanisme de s\'ecurit\'e mis en place.
+
+% ==============================================================
+%  CONCLUSION GENERALE
+% ==============================================================
+\chapter*{Conclusion g\'en\'erale et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion g\'en\'erale et perspectives}
+
+\section*{Conclusion g\'en\'erale}
+
+Au terme de ce Projet de Fin d'\'Etudes, nous avons con\c{c}u et r\'ealis\'e une plateforme
+compl\`ete d\'edi\'ee \`a la gestion des examens au Centre d'Instruction des Transmissions.
+Ce travail nous a permis de traverser l'int\'egralit\'e du cycle de vie d'un projet
+informatique~: de l'analyse des besoins, conduite selon la m\'ethode MERISE, jusqu'aux
+tests de validation, en passant par les phases de conception fonctionnelle et technique.
+
+L'architecture d\'ecopl\'ee adopt\'ee, combinant la robustesse du backend Django et la
+r\'eactivit\'e de l'interface React (Vite), offre une solution fluide, s\'ecuris\'ee et
+facilement maintenable pour la gestion compl\`ete du cycle d'\'evaluation. L'utilisation
+de MySQL garantit une persistance fiable et p\'erenne des donn\'ees, tandis que les
+m\'ecanismes de s\'ecurit\'e impl\'ement\'es (Token DRF, CORS, PBKDF2) assurent la
+protection des informations sensibles trait\'ees par la plateforme.
+
+\section*{Perspectives}
+
+Cette plateforme constitue un socle technique solide et \'evolutif, qui pourra \^etre
+enrichi par les am\'eliorations suivantes dans de futures versions~:
+
+\begin{itemize}
+  \item \textbf{Notifications en temps r\'eel} : envoi d'alertes par courriel lors de
+    la publication des r\'esultats d'examens.
+  \item \textbf{Tableaux de bord avanc\'es (Business Intelligence)} : graphiques
+    interactifs permettant le suivi des taux de r\'eussite et l'analyse des tendances
+    sur plusieurs promotions.
+  \item \textbf{Gestion multi-\'etablissements} : extension de la plateforme \`a
+    d'autres centres de formation des Forces Arm\'ees Royales, avec un espace
+    d\'edi\'e par \'etablissement et un tableau de bord central de supervision.
+  \item \textbf{Module d'intelligence artificielle} : aide \`a la d\'etection d'anomalies
+    et d'incoh\'erences dans les donn\'ees de notes.
+  \item \textbf{Application mobile} : acc\`es aux donn\'ees en mode hors-ligne via
+    React Native, pour une utilisation en mobilit\'e.
+\end{itemize}
+
+Nous esp\'erons que ce travail apportera une solution efficace et durable \`a la gestion
+des \'evaluations au sein du CIT, et qu'il servira de base solide pour de futures
+extensions au b\'en\'efice de l'ensemble des \'etablissements de formation des Forces
+Arm\'ees Royales.
+
+% ==============================================================
+%  BIBLIOGRAPHIE
+% ==============================================================
+\chapter*{Bibliographie et Webographie}
+\addcontentsline{toc}{chapter}{Bibliographie et Webographie}
+
+\begin{enumerate}[label={[\arabic*]}]
+  \item Django Software Foundation. \textit{Django Documentation -- Version~4.2}.
+    \url{https://docs.djangoproject.com/en/4.2/} (consult\'e en 2025).
+  \item Tom Christie. \textit{Django REST Framework Documentation}.
+    \url{https://www.django-rest-framework.org/} (consult\'e en 2025).
+  \item Meta Open Source. \textit{React -- A JavaScript library for building user
+    interfaces}. \url{https://react.dev/} (consult\'e en 2025).
+  \item Evan You et al. \textit{Vite -- Next Generation Frontend Tooling}.
+    \url{https://vitejs.dev/} (consult\'e en 2025).
+  \item Oracle Corporation. \textit{MySQL~8.0 Reference Manual}.
+    \url{https://dev.mysql.com/doc/refman/8.0/en/} (consult\'e en 2025).
+  \item Hubert Tardieu, Arnold Rochfeld, Ren\'e Colletti. \textit{La m\'ethode MERISE
+    -- Tome~1~: Principes et outils}. \'Editions d'Organisation, 1983.
+  \item SheetJS Community Edition. \textit{SheetJS -- Spreadsheet Data Toolkit}.
+    \url{https://sheetjs.com/} (consult\'e en 2025).
+\end{enumerate}
+
+% ==============================================================
+%  ANNEXE A -- SCRIPT SQL
+% ==============================================================
+\appendix
+\chapter{Script SQL complet de cr\'eation de la base de donn\'ees}
+
+Le script suivant permet de cr\'eer l'int\'egralit\'e de la structure de la base de donn\'ees
+MySQL utilis\'ee par la plateforme. Chaque table est cr\'e\'ee avec ses contraintes d'int\'egrit\'e
+r\'ef\'erentielle et ses param\`etres d'encodage.
+
+\begin{lstlisting}[language=SQL, caption={Cr\'eation compl\`ete de la base de donn\'ees MySQL}, label={lst:full_sql}]
+-- =================================================
+-- BASE DE DONNEES : Gestion des Examens
+-- CIT/FAR -- 2025-2026
+-- =================================================
+
+CREATE TABLE utilisateurs (
+    id_user  INT          AUTO_INCREMENT PRIMARY KEY,
+    nom      VARCHAR(100) NOT NULL,
+    prenom   VARCHAR(100) NOT NULL,
+    username VARCHAR(50)  NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,  -- hache PBKDF2
+    role     ENUM('ADMIN') NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE promotions (
+    id_promotion   INT         AUTO_INCREMENT PRIMARY KEY,
+    nom_promotion  VARCHAR(100) NOT NULL,
+    categorie      ENUM('OFFICIER','ODR','EODR') NOT NULL,
+    annee_scolaire VARCHAR(9)   NOT NULL,
+    cree_le        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modifie_le     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+                               ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE stagiaires (
+    id_stagiaire INT          AUTO_INCREMENT PRIMARY KEY,
+    matricule    VARCHAR(50)  NOT NULL UNIQUE,
+    nom          VARCHAR(100) NOT NULL,
+    prenom       VARCHAR(100) NOT NULL,
+    grade        VARCHAR(30),
+    unite        VARCHAR(100),
+    categorie    ENUM('OFFICIER','ODR','EODR') NOT NULL,
+    id_promotion INT          NOT NULL,
+    cree_le      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modifie_le   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+                             ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_stagiaire_promotion
+        FOREIGN KEY (id_promotion)
+        REFERENCES promotions(id_promotion)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE stages (
+    id                INT          AUTO_INCREMENT PRIMARY KEY,
+    categorie         VARCHAR(20)  NOT NULL,
+    nom_stage         VARCHAR(200) NOT NULL,
+    nombre_stagiaires INT          NOT NULL DEFAULT 0,
+    duree_semaines    INT          NOT NULL DEFAULT 0,
+    date_debut        DATE,
+    brigades          JSON         NOT NULL,
+    specialites       JSON         NOT NULL,
+    UNIQUE KEY uq_stages (categorie, nom_stage)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE fiches (
+    id                INT          AUTO_INCREMENT PRIMARY KEY,
+    categorie         VARCHAR(20)  NOT NULL,
+    libelle_categorie VARCHAR(100),
+    nom_stage         VARCHAR(200),
+    specialite        VARCHAR(200),
+    brigade           VARCHAR(200),
+    matiere           VARCHAR(200),
+    coeff             DECIMAL(5,2) NOT NULL DEFAULT 1,
+    date_test         DATE,
+    date_remise       DATE,
+    correcteur        VARCHAR(200),
+    chef_module       VARCHAR(200),
+    dir_formation     VARCHAR(200),
+    enregistre_le     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE notes (
+    id           INT          AUTO_INCREMENT PRIMARY KEY,
+    note         DECIMAL(4,2),
+    id_fiche     INT          NOT NULL,
+    id_stagiaire INT,
+    prenom       VARCHAR(100),
+    nom          VARCHAR(100),
+    grade        VARCHAR(50),
+    matricule    VARCHAR(50),
+    unite        VARCHAR(100),
+    CONSTRAINT fk_note_fiche
+        FOREIGN KEY (id_fiche)
+        REFERENCES fiches(id),
+    CONSTRAINT fk_note_stagiaire
+        FOREIGN KEY (id_stagiaire)
+        REFERENCES stagiaires(id_stagiaire)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE moyennes (
+    id                INT          AUTO_INCREMENT PRIMARY KEY,
+    libelle           VARCHAR(255),
+    categorie         VARCHAR(20),
+    libelle_categorie VARCHAR(100),
+    stage             VARCHAR(200),
+    brigade           VARCHAR(200),
+    matieres          JSON         NOT NULL,
+    resultats         JSON         NOT NULL,
+    enregistre_le     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE archives (
+    id                INT          AUTO_INCREMENT PRIMARY KEY,
+    nom_stage         VARCHAR(200) NOT NULL,
+    annee             VARCHAR(20)  NOT NULL,
+    libelle_categorie VARCHAR(100),
+    stage             VARCHAR(200),
+    brigade           VARCHAR(200),
+    matieres          JSON         NOT NULL,
+    resultats         JSON         NOT NULL,
+    fichier_pv        VARCHAR(255),
+    lignes_pv         JSON         NOT NULL,
+    cree_le           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE examens (
+    id                INT          AUTO_INCREMENT PRIMARY KEY,
+    titre             VARCHAR(255) NOT NULL,
+    date_examen       DATE         NOT NULL,
+    date_fin          DATE,
+    heure_examen      TIME,
+    type_examen       ENUM('final','partiel','devoir','autre')
+                      NOT NULL DEFAULT 'final',
+    categorie         VARCHAR(20),
+    libelle_categorie VARCHAR(100),
+    stage             VARCHAR(200),
+    specialite        VARCHAR(200),
+    brigade           VARCHAR(200),
+    matiere           VARCHAR(200),
+    lieu              VARCHAR(200),
+    description       TEXT,
+    cree_le           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+\end{lstlisting}
+
+% ==============================================================
+%  ANNEXE B -- STRUCTURE DES REPERTOIRES
+% ==============================================================
+\chapter{Structure des r\'epertoires du projet}
+
+L'arborescence ci-dessous pr\'esente l'organisation des r\'epertoires du projet,
+distinguant le backend Django et le frontend React.
+
+\begin{verbatim}
+exam-platform/
+|-- backend/
+|   |-- manage.py
+|   |-- backend/
+|   |   |-- settings.py
+|   |   |-- urls.py
+|   |-- api/
+|   |   |-- models.py       # Modeles : stages, fiches, notes...
+|   |   |-- views.py        # ViewSets et logique metier
+|   |   |-- serializers.py  # Serialisation DRF
+|   |   |-- urls.py         # Routage API
+|   |   |-- migrations/     # Migrations Django
+|
+|-- frontend/
+|   |-- src/
+|   |   |-- components/     # Composants reutilisables
+|   |   |-- pages/          # Dashboard, Notes, Archive...
+|   |   |-- services/       # Appels API
+|   |   |-- context/        # Contexte d'authentification
+|   |-- vite.config.js
+|
+|-- README.md
+\end{verbatim}
+
+\end{document}

@@ -1,33 +1,79 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.authentication import TokenAuthentication
 from .models import (
     Promotion, Stagiaire, Brigade, Matiere,
-    Professeur, Stage, StageGroupement, Examen, Note
+    StageEntry, FicheInsertion, ArchiveEntry, SavedAverage, ScheduledExam,
 )
 from .serializers import (
-    PromotionSerializer, StagiaireSerializer, BrigadeSerializer,
-    MatiereSerializer, ProfesseurSerializer, StageSerializer,
-    StageGroupementSerializer, ExamenSerializer, NoteSerializer
+    PromotionSerializer, StagiaireSerializer, BrigadeSerializer, MatiereSerializer,
+    StageEntrySerializer,
+    FicheInsertionSerializer, FicheInsertionCreateSerializer,
+    ArchiveEntrySerializer, SavedAverageSerializer, ScheduledExamSerializer,
 )
 
 
-@api_view(['GET'])
+def _user_payload(user):
+    return {
+        'id': user.id,
+        'username': user.get_username(),
+        'email': getattr(user, 'email', '') or '',
+        'first_name': getattr(user, 'first_name', '') or '',
+        'last_name':  getattr(user, 'last_name',  '') or '',
+        'is_staff': bool(getattr(user, 'is_staff', False)),
+        'is_superuser': bool(getattr(user, 'is_superuser', False)),
+    }
+
+
+@api_view(['GET', 'PATCH'])
 @authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def me(request):
     user = request.user
-    return Response(
-        {
-            'id': user.id,
-            'username': user.get_username(),
-            'email': getattr(user, 'email', '') or '',
-            'is_staff': bool(getattr(user, 'is_staff', False)),
-            'is_superuser': bool(getattr(user, 'is_superuser', False)),
-        }
-    )
+
+    if request.method == 'PATCH':
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        User = get_user_model()
+        data = request.data or {}
+
+        # Username — must be unique
+        new_username = (data.get('username') or '').strip()
+        if new_username and new_username != user.username:
+            if User.objects.exclude(pk=user.pk).filter(username=new_username).exists():
+                return Response({'error': "Ce nom d'utilisateur est déjà utilisé."}, status=status.HTTP_400_BAD_REQUEST)
+            user.username = new_username
+
+        # Email + names — free-form
+        if 'email'      in data: user.email      = (data.get('email') or '').strip()
+        if 'first_name' in data: user.first_name = (data.get('first_name') or '').strip()
+        if 'last_name'  in data: user.last_name  = (data.get('last_name')  or '').strip()
+
+        # Password change — requires current password
+        new_password = data.get('new_password')
+        if new_password:
+            current_password = data.get('current_password') or ''
+            if not user.check_password(current_password):
+                return Response({'error': 'Mot de passe actuel incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
+            try:
+                validate_password(new_password, user=user)
+            except DjangoValidationError as exc:
+                return Response({'error': ' '.join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+            user.set_password(new_password)
+
+        try:
+            user.save()
+        except Exception as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        # If the password changed, the existing token still works (TokenAuthentication binds the
+        # token to the user, not the password), so no need to re-issue.
+
+    return Response(_user_payload(user))
 
 
 class PromotionViewSet(viewsets.ModelViewSet):
@@ -61,39 +107,43 @@ class MatiereViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
 
-class ProfesseurViewSet(viewsets.ModelViewSet):
-    queryset = Professeur.objects.all()
-    serializer_class = ProfesseurSerializer
+# ── Frontend-specific viewsets ────────────────────────────────────────────────
+
+class StageEntryViewSet(viewsets.ModelViewSet):
+    queryset = StageEntry.objects.all()
+    serializer_class = StageEntrySerializer
     permission_classes = [IsAuthenticated]
 
 
-class StageViewSet(viewsets.ModelViewSet):
-    queryset = Stage.objects.all()
-    serializer_class = StageSerializer
+class FicheInsertionViewSet(viewsets.ModelViewSet):
+    queryset = FicheInsertion.objects.prefetch_related('rows').all()
+    permission_classes = [IsAuthenticated]
+
+    def get_serializer_class(self):
+        if self.action in ('create', 'update', 'partial_update'):
+            return FicheInsertionCreateSerializer
+        return FicheInsertionSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = FicheInsertionCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fiche = serializer.save()
+        return Response(FicheInsertionSerializer(fiche).data, status=status.HTTP_201_CREATED)
+
+
+class ArchiveEntryViewSet(viewsets.ModelViewSet):
+    queryset = ArchiveEntry.objects.all()
+    serializer_class = ArchiveEntrySerializer
     permission_classes = [IsAuthenticated]
 
 
-class StageGroupementViewSet(viewsets.ModelViewSet):
-    queryset = StageGroupement.objects.all()
-    serializer_class = StageGroupementSerializer
+class SavedAverageViewSet(viewsets.ModelViewSet):
+    queryset = SavedAverage.objects.all()
+    serializer_class = SavedAverageSerializer
     permission_classes = [IsAuthenticated]
 
 
-class ExamenViewSet(viewsets.ModelViewSet):
-    queryset = Examen.objects.all()
-    serializer_class = ExamenSerializer
+class ScheduledExamViewSet(viewsets.ModelViewSet):
+    queryset = ScheduledExam.objects.all()
+    serializer_class = ScheduledExamSerializer
     permission_classes = [IsAuthenticated]
-
-
-class NoteViewSet(viewsets.ModelViewSet):
-    queryset = Note.objects.all()
-    serializer_class = NoteSerializer
-    permission_classes = [IsAuthenticated]
-    
-    @action(detail=False, methods=['post'])
-    def bulk_create(self, request):
-        """Bulk create notes"""
-        notes_data = request.data.get('notes', [])
-        notes = [Note(**note_data) for note_data in notes_data]
-        Note.objects.bulk_create(notes)
-        return Response({'status': 'notes created'}, status=status.HTTP_201_CREATED)
